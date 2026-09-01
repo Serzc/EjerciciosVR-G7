@@ -127,7 +127,7 @@ GameObject:
   - component: {fileID: 5000573049203631748}
   - component: {fileID: 2068225425260951110}
   m_Layer: 0
-  m_Name: Dice_d6_Plastic Glossy Pure write
+  m_Name: D&_with_dot
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
