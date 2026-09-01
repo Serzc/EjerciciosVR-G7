@@ -1,5 +1,0 @@
-C:/Users/XPC/Documents/TEC/VR/EjerciciosVR-G6/.utmp/RelWithDebInfo/4r1h3454/arm64-v8a/CMakeFiles/edit_cache.dir
-C:/Users/XPC/Documents/TEC/VR/EjerciciosVR-G6/.utmp/RelWithDebInfo/4r1h3454/arm64-v8a/CMakeFiles/rebuild_cache.dir
-C:/Users/XPC/Documents/TEC/VR/EjerciciosVR-G6/.utmp/RelWithDebInfo/4r1h3454/arm64-v8a/GameActivity/CMakeFiles/game.dir
-C:/Users/XPC/Documents/TEC/VR/EjerciciosVR-G6/.utmp/RelWithDebInfo/4r1h3454/arm64-v8a/GameActivity/CMakeFiles/edit_cache.dir
-C:/Users/XPC/Documents/TEC/VR/EjerciciosVR-G6/.utmp/RelWithDebInfo/4r1h3454/arm64-v8a/GameActivity/CMakeFiles/rebuild_cache.dir

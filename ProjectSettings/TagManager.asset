@@ -6,6 +6,7 @@ TagManager:
   tags:
   - Anchor
   - GreenObject
+  - BlueObject
   layers:
   - Default
   - TransparentFX
