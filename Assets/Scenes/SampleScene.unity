@@ -11014,6 +11014,8 @@ MonoBehaviour:
   catalog:
   - prefab: {fileID: 6801955793903224657, guid: 0d2b9188252a78b4298fb8e34d9229ee, type: 3}
     label: D6 Blue dot
+  - prefab: {fileID: 8686641891308900729, guid: 89ddcffa5488ff654882fa6efc2ba069, type: 3}
+    label: Teleport pair
   toggleActionReference: {fileID: 0}
   alsoBindKeyboardX: 1
   openOnStart: 0
