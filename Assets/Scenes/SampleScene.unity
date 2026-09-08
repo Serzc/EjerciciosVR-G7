@@ -11650,8 +11650,54 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 7917674758919744183, guid: 77e7c27b2c5525e4aa8cc9f99d654486, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1373153108}
   m_SourcePrefab: {fileID: 100100000, guid: 77e7c27b2c5525e4aa8cc9f99d654486, type: 3}
+--- !u!1 &1373153107 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 7917674758919744183, guid: 77e7c27b2c5525e4aa8cc9f99d654486, type: 3}
+  m_PrefabInstance: {fileID: 1373153106}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &1373153108
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1373153107}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 87a25ab94b937a5c481e903d30ce6f59, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::HandMenuSpawner
+  catalog:
+  - prefab: {fileID: 6801955793903224657, guid: 0d2b9188252a78b4298fb8e34d9229ee, type: 3}
+    label: D6 with dot
+  - prefab: {fileID: 4736684505242452204, guid: c7675d177a715e348afc15f0fd5012b2, type: 3}
+    label: D6 (Blue)
+  - prefab: {fileID: 4677460305500781396, guid: 753505d367f39d04c8ef944e9491a149, type: 3}
+    label: Ball (Blue)
+  toggleActionReference: {fileID: 0}
+  alsoBindKeyboardX: 1
+  openOnStart: 0
+  anchor: {fileID: 0}
+  localOffset: {x: 0, y: 0.12, z: 0.02}
+  localRotation: {x: 30, y: 0, z: 0}
+  panelSize: {x: 0.22, y: 0.3}
+  faceCamera: 1
+  spawnPoint: {fileID: 0}
+  spawnDistance: 0.35
+  closeAfterSpawn: 0
+  maxSpawned: 20
+  showClearButton: 1
+  spawnSound: {fileID: 0}
+  volume: 1
+  title: Spawn
+  panelColor: {r: 0.09, g: 0.1, b: 0.13, a: 0.92}
+  buttonColor: {r: 0.2, g: 0.42, b: 0.78, a: 1}
+  textColor: {r: 1, g: 1, b: 1, a: 1}
 --- !u!1 &1390846723
 GameObject:
   m_ObjectHideFlags: 0
