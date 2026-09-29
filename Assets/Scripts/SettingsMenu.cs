@@ -1,178 +1,198 @@
 using System;
+using System.Collections;
+using System.Collections.Generic;
 using TMPro;
 using Unity.XR.CoreUtils;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
-using UnityEngine.XR.Interaction.Toolkit.Locomotion.Movement;
-using UnityEngine.XR.Interaction.Toolkit.Locomotion.Teleportation;
-using UnityEngine.XR.Interaction.Toolkit.Samples.StarterAssets;
+using UnityEngine.XR.Interaction.Toolkit.Interactors;
 using UnityEngine.XR.Interaction.Toolkit.UI;
 
 /// <summary>
-/// Menú de ajustes del jugador. Se abre y se cierra con el botón Y del control
-/// izquierdo (la X ya la usa HandMenuSpawner) y aparece flotando frente a la cabeza.
+/// Menú de ajustes pegado a la mano izquierda.
 ///
-/// Incluye:
-///  - Slider de altura: escala el XR Origin completo (agrandar / encoger) y ajusta
-///    la velocidad de caminata en proporción.
-///  - Switch de movimiento: caminar (smooth) o teletransporte (blink).
-///  - Switch de giro: continuo (panning) o por pasos (snap).
-///  - Switch de modo fantasma (si hay un GhostMode en la escena).
-///  - Slider de hora del día (si hay un DayNightController en la escena).
+///  - Se abre y se cierra con el botón Y del control izquierdo (aparece y se
+///    desvanece). En el editor también con la tecla M.
+///  - Se usa con el puntero de la mano DERECHA y el gatillo. Mientras está
+///    abierto, la mano izquierda no interactúa con UI (es la que lo sostiene).
 ///
-/// Todo el panel se construye por código: pongan este componente en cualquier
-/// GameObject de la escena (o en un prefab) y denle Play. Las referencias se
-/// buscan solas si se dejan vacías.
+/// Contenido:
+///  - Altura (60 a 195 cm): slider continuo con silueta humana de referencia.
+///    El cambio de altura se aplica cuando se suelta el gatillo sobre el slider.
+///  - Locomoción: smooth walk / blink.
+///  - Visión: snapping / panning.
+///  - Momento del día: día / mediodía / noche (radio buttons, con fundido).
+///
+/// Todo el panel se arma por código. Pongan este componente en cualquier
+/// GameObject y denle Play. Si no existen PlayerHeightController,
+/// LocomotionModeController y DayNightController en la escena, se agregan a
+/// este mismo GameObject con sus valores por defecto.
 /// </summary>
 [DisallowMultipleComponent]
 public class SettingsMenu : MonoBehaviour
 {
     [Header("Abrir el menú")]
 
-    [Tooltip("Opcional. Acción propia para abrir/cerrar. Si se deja vacía se usa " +
-             "el botón Y del control izquierdo.")]
+    [Tooltip("Opcional. Acción propia para abrir/cerrar. Vacío = botón Y del control izquierdo.")]
     public InputActionReference toggleActionReference;
 
     [Tooltip("También abrir con la tecla M, para probar en el editor sin casco.")]
     public bool alsoBindKeyboard = true;
 
-    [Tooltip("El menú empieza abierto al cargar la escena.")]
     public bool openOnStart = false;
 
-    [Header("Posición")]
+    [Tooltip("Segundos que tarda en aparecer / desvanecerse.")]
+    public float fadeDuration = 0.15f;
 
-    [Tooltip("Distancia del panel frente a los ojos, en metros (a escala 1).")]
-    public float distanceFromHead = 0.55f;
+    [Header("Posición (pegado a la mano izquierda)")]
 
-    [Tooltip("Cuánto más abajo que los ojos aparece el panel, en metros (a escala 1).")]
-    public float heightBelowEyes = 0.12f;
+    [Tooltip("A qué va pegado. Vacío = se busca 'Left Controller' (o 'Left Hand') en el XR Origin.")]
+    public Transform anchor;
 
-    [Tooltip("Ancho y alto del panel en metros (a escala 1).")]
-    public Vector2 panelSize = new Vector2(0.36f, 0.58f);
+    [Tooltip("Posición del panel relativa a la mano, en metros.")]
+    public Vector3 localOffset = new Vector3(0.06f, 0.17f, 0.03f);
 
-    [Header("Referencias (se buscan solas si se dejan vacías)")]
+    [Tooltip("Mantener el panel mirando a los ojos del jugador.")]
+    public bool faceCamera = true;
+
+    [Tooltip("Ancho del panel en metros.")]
+    public float panelWidth = 0.22f;
+
+    [Tooltip("Solo la mano derecha puede usar el menú.")]
+    public bool rightHandOnly = true;
+
+    [Header("Controladores (se buscan / crean solos si se dejan vacíos)")]
 
     public XROrigin xrOrigin;
-
-    [Tooltip("ControllerInputActionManager del control izquierdo (Left Controller).")]
-    public ControllerInputActionManager leftHandInput;
-
-    [Tooltip("ControllerInputActionManager del control derecho (Right Controller).")]
-    public ControllerInputActionManager rightHandInput;
-
-    [Tooltip("El proveedor de movimiento continuo (Dynamic Move Provider en la plantilla).")]
-    public ContinuousMoveProvider moveProvider;
-
-    [Tooltip("Opcional. Si existe se agrega el switch de modo fantasma.")]
-    public GhostMode ghostMode;
-
-    [Tooltip("Opcional. Si existe se agrega el slider de hora del día.")]
+    public PlayerHeightController heightController;
+    public LocomotionModeController locomotion;
     public DayNightController dayNight;
 
-    [Header("Altura del jugador")]
+    [Header("Imágenes (opcionales)")]
 
-    [Tooltip("Escala mínima del jugador. 0.3 = un niño pequeño / una mascota.")]
-    public float minScale = 0.3f;
+    [Tooltip("Silueta humana. Sugerido: BOXOPHOBIC/Utils/Scene/Human.png.")]
+    public Texture silhouetteTexture;
 
-    [Tooltip("Escala máxima del jugador. 3 = un gigante de ~5 m.")]
-    public float maxScale = 3f;
+    [Tooltip("Sprite redondeado para fondos y botones. Sugerido: VRTemplateAssets/Sprites/UI/Round Radius 10.png.")]
+    public Sprite roundedSprite;
 
-    [Tooltip("Escala con la que empieza el jugador.")]
-    public float startScale = 1f;
+    [Tooltip("Sprite circular para la perilla de los switches. Sugerido: VRTemplateAssets/Sprites/UI/CircleMask.png.")]
+    public Sprite circleSprite;
 
-    [Tooltip("Multiplicar la velocidad de caminata por la escala, para que un " +
-             "gigante no camine a paso de hormiga.")]
-    public bool scaleMoveSpeed = true;
+    [Tooltip("Ícono de smooth walk. Sugerido: VRTemplateAssets/Sprites/Icons/Forward.png.")]
+    public Sprite walkIcon;
 
-    [Header("Blink (teletransporte)")]
+    [Tooltip("Ícono de blink. Sugerido: VRTemplateAssets/Sprites/Icons/Teleport.png.")]
+    public Sprite blinkIcon;
 
-    [Tooltip("Oscurecer la vista un instante al teletransportarse.")]
-    public bool blinkFade = true;
+    [Tooltip("Ícono de snapping. Sugerido: VRTemplateAssets/Sprites/Icons/Rotate Right.png.")]
+    public Sprite snapIcon;
 
-    [Tooltip("Segundos que tarda en oscurecer antes del salto.")]
-    public float blinkFadeOut = 0.1f;
+    [Tooltip("Ícono de panning. Sugerido: VRTemplateAssets/Sprites/Icons/Scroll Right.png.")]
+    public Sprite panIcon;
 
-    [Tooltip("Segundos que tarda en aclarar después del salto.")]
-    public float blinkFadeIn = 0.2f;
+    public Sprite dayIcon;
+    public Sprite noonIcon;
+    public Sprite nightIcon;
 
     [Header("Aspecto")]
 
     public string title = "Ajustes";
-    public Color panelColor = new Color(0.09f, 0.10f, 0.13f, 0.94f);
-    public Color accentColor = new Color(0.20f, 0.42f, 0.78f, 1f);
-    public Color offColor = new Color(0.30f, 0.32f, 0.36f, 1f);
+    public Color panelColor = new Color(0.09f, 0.10f, 0.13f, 0.95f);
+    public Color rowColor = new Color(0.16f, 0.17f, 0.21f, 1f);
+    public Color accentColor = new Color(0.20f, 0.47f, 0.95f, 1f);
+    public Color offColor = new Color(0.32f, 0.34f, 0.39f, 1f);
     public Color textColor = Color.white;
+    public Color dimTextColor = new Color(1f, 1f, 1f, 0.4f);
 
-    [Tooltip("Sonido al abrir el menú. Opcional.")]
+    [Tooltip("Sonido al abrir. Opcional.")]
     public AudioClip openSound;
+
+    [Tooltip("Sonido al aplicar un cambio. Opcional.")]
+    public AudioClip confirmSound;
 
     [Range(0f, 1f)]
     public float volume = 0.8f;
 
-    // --- estado público ------------------------------------------------------
+    // --- estado --------------------------------------------------------------
 
-    /// <summary>Escala actual del jugador (1 = tamaño real).</summary>
-    public float PlayerScale { get; private set; } = 1f;
+    public bool IsOpen { get; private set; }
 
-    public bool IsOpen => _panel != null && _panel.activeSelf;
-
-    // --- internals -----------------------------------------------------------
-
-    const float PixelsPerMetre = 1000f;
+    const float CanvasWidthPx = 520f;
+    const float CanvasHeightPx = 830f;
 
     GameObject _panel;
-    RectTransform _rowsParent;
-    AudioSource _audioSource;
+    CanvasGroup _group;
+    RectTransform _rows;
+    AudioSource _audio;
     InputAction _toggleAction;
     bool _ownsToggleAction;
-    float _baseMoveSpeed = -1f;
+    Coroutine _fadeRoutine;
+    Transform _camera;
 
-    TextMeshProUGUI _heightLabel;
+    // Altura
     Slider _heightSlider;
-    TextMeshProUGUI _hourLabel;
-    Slider _hourSlider;
-    SwitchRow _moveSwitch;
-    SwitchRow _turnSwitch;
-    SwitchRow _ghostSwitch;
+    TextMeshProUGUI _heightValue;
+    RectTransform _currentSilhouette;
+    RectTransform _previewSilhouette;
+    TextMeshProUGUI _currentCaption;
+    TextMeshProUGUI _previewCaption;
+    float _silhouetteMaxPx;
+    bool _heightDirty;
+    float _lastShownHeight = -1000f;
+
+    // Switches y radio
+    TwoSidedSwitch _moveSwitch;
+    TwoSidedSwitch _turnSwitch;
+    readonly List<RadioOption> _timeOptions = new List<RadioOption>();
+
+    // Interactores de la mano izquierda que se silencian mientras el menú está abierto.
+    readonly List<Behaviour> _leftUIInteractors = new List<Behaviour>();
+    readonly Dictionary<Behaviour, bool> _savedUIState = new Dictionary<Behaviour, bool>();
 
     // --- ciclo de vida -------------------------------------------------------
 
     void Awake()
     {
         FindReferences();
-        SetUpAudioSource();
+
+        _audio = GetComponent<AudioSource>();
+        if (_audio == null)
+            _audio = gameObject.AddComponent<AudioSource>();
+        _audio.playOnAwake = false;
+        _audio.spatialBlend = 0f;
     }
 
     void Start()
     {
-        // En Start y no en Awake: así los ControllerInputActionManager y el
-        // move provider ya leyeron su configuración del Inspector.
-        if (moveProvider != null)
-            _baseMoveSpeed = moveProvider.moveSpeed;
-
-        if (blinkFade)
-            SetUpBlinkFade();
-
         BuildMenu();
-        SetPlayerScale(startScale);
-        SetOpen(openOnStart);
+        HideImmediate();
 
-        if (ghostMode != null)
-            ghostMode.Changed += OnGhostModeChanged;
+        if (locomotion != null)
+            locomotion.Changed += RefreshSwitches;
 
         if (dayNight != null)
-            dayNight.HourChanged += OnHourChanged;
+            dayNight.Changed += OnTimeChanged;
+
+        if (heightController != null)
+            heightController.HeightChanged += OnHeightApplied;
+
+        if (openOnStart)
+            SetOpen(true);
     }
 
     void OnDestroy()
     {
-        if (ghostMode != null)
-            ghostMode.Changed -= OnGhostModeChanged;
+        if (locomotion != null)
+            locomotion.Changed -= RefreshSwitches;
 
         if (dayNight != null)
-            dayNight.HourChanged -= OnHourChanged;
+            dayNight.Changed -= OnTimeChanged;
+
+        if (heightController != null)
+            heightController.HeightChanged -= OnHeightApplied;
     }
 
     void OnEnable()
@@ -188,6 +208,9 @@ public class SettingsMenu : MonoBehaviour
 
     void OnDisable()
     {
+        if (IsOpen)
+            RestoreLeftHandUI();
+
         if (_toggleAction == null)
             return;
 
@@ -201,12 +224,31 @@ public class SettingsMenu : MonoBehaviour
         }
     }
 
-    void Update()
+    void LateUpdate()
     {
-        // La altura de los ojos cambia si el jugador se agacha o se pone de pie,
-        // así que el texto se refresca mientras el menú esté abierto.
-        if (IsOpen)
-            RefreshHeightLabel();
+        if (_panel == null || !_panel.activeSelf)
+            return;
+
+        if (faceCamera && _camera != null)
+        {
+            var toPanel = _panel.transform.position - _camera.position;
+
+            if (toPanel.sqrMagnitude > 0.0001f)
+                _panel.transform.rotation = Quaternion.LookRotation(toPanel, UpVector());
+        }
+
+        // La silueta "Actual" sigue la postura real (agacharse, pararse). Solo se
+        // redibuja si cambió al menos 1 cm, para no reconstruir texto cada frame.
+        if (!_heightDirty && heightController != null)
+        {
+            var current = heightController.CurrentHeightCm;
+
+            if (Mathf.Abs(current - _lastShownHeight) >= 1f)
+            {
+                _heightSlider.SetValueWithoutNotify(current);
+                RefreshHeightVisuals(current, false);
+            }
+        }
     }
 
     // --- abrir / cerrar ------------------------------------------------------
@@ -223,8 +265,7 @@ public class SettingsMenu : MonoBehaviour
             return;
         }
 
-        // Y = secondaryButton del control izquierdo. (X = primaryButton, que ya
-        // lo usa HandMenuSpawner.)
+        // Y = secondaryButton del control izquierdo (X lo usa HandMenuSpawner).
         _toggleAction = new InputAction("SettingsMenuToggle", InputActionType.Button);
         _toggleAction.AddBinding("<XRController>{LeftHand}/secondaryButton");
 
@@ -240,228 +281,227 @@ public class SettingsMenu : MonoBehaviour
 
     public void SetOpen(bool open)
     {
-        if (_panel == null)
+        if (_panel == null || open == IsOpen)
             return;
+
+        IsOpen = open;
 
         if (open)
         {
-            PlaceInFrontOfHead();
             RefreshAll();
+            SilenceLeftHandUI();
 
-            if (openSound != null && !IsOpen)
-                _audioSource.PlayOneShot(openSound, volume);
+            if (openSound != null)
+                _audio.PlayOneShot(openSound, volume);
+        }
+        else
+        {
+            RestoreLeftHandUI();
         }
 
-        _panel.SetActive(open);
+        if (_fadeRoutine != null)
+            StopCoroutine(_fadeRoutine);
+
+        _fadeRoutine = StartCoroutine(Fade(open));
     }
 
-    /// <summary>
-    /// Coloca el panel frente a los ojos. El panel es hijo del XR Origin, así que
-    /// después viaja con el jugador cuando camina, gira o cambia de tamaño.
-    /// </summary>
-    void PlaceInFrontOfHead()
+    IEnumerator Fade(bool open)
     {
-        var cam = GetCamera();
+        _panel.SetActive(true);
+        _group.blocksRaycasts = open;
+        _group.interactable = open;
 
-        if (cam == null)
+        var baseScale = Vector3.one / PixelsPerMetre;
+        var from = _group.alpha;
+        var to = open ? 1f : 0f;
+        var t = 0f;
+
+        while (t < 1f)
+        {
+            t += fadeDuration > 0f ? Time.deltaTime / fadeDuration : 1f;
+            var k = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t));
+            var a = Mathf.Lerp(from, to, k);
+
+            _group.alpha = a;
+            _panel.transform.localScale = baseScale * Mathf.Lerp(0.85f, 1f, a);
+            yield return null;
+        }
+
+        _group.alpha = to;
+        _panel.transform.localScale = baseScale * (open ? 1f : 0.85f);
+
+        if (!open)
+            _panel.SetActive(false);
+
+        _fadeRoutine = null;
+    }
+
+    void HideImmediate()
+    {
+        IsOpen = false;
+        _group.alpha = 0f;
+        _group.blocksRaycasts = false;
+        _group.interactable = false;
+        _panel.SetActive(false);
+    }
+
+    float PixelsPerMetre => CanvasWidthPx / Mathf.Max(0.01f, panelWidth);
+
+    // --- mano derecha solamente ---------------------------------------------
+
+    void SilenceLeftHandUI()
+    {
+        if (!rightHandOnly)
             return;
 
-        var scale = xrOrigin != null ? xrOrigin.transform.lossyScale.y : 1f;
-        var up = xrOrigin != null ? xrOrigin.transform.up : Vector3.up;
+        _savedUIState.Clear();
 
-        var forward = Vector3.ProjectOnPlane(cam.forward, up);
+        foreach (var interactor in _leftUIInteractors)
+        {
+            if (interactor == null)
+                continue;
 
-        if (forward.sqrMagnitude < 0.0001f)
-            forward = Vector3.ProjectOnPlane(cam.up, up);
-
-        forward.Normalize();
-
-        var position = cam.position + forward * (distanceFromHead * scale) - up * (heightBelowEyes * scale);
-
-        _panel.transform.position = position;
-        _panel.transform.rotation = Quaternion.LookRotation(position - cam.position, up);
+            _savedUIState[interactor] = GetUIEnabled(interactor);
+            SetUIEnabled(interactor, false);
+        }
     }
 
-    // --- altura del jugador --------------------------------------------------
-
-    /// <summary>
-    /// Cambia el tamaño del jugador. El jugador no se desplaza: lo que queda
-    /// fijo es el punto del piso bajo su cabeza.
-    /// </summary>
-    public void SetPlayerScale(float scale)
+    void RestoreLeftHandUI()
     {
-        scale = Mathf.Clamp(scale, minScale, maxScale);
-        PlayerScale = scale;
-
-        if (xrOrigin != null)
+        foreach (var pair in _savedUIState)
         {
-            var originTransform = xrOrigin.transform;
-            var cam = GetCamera();
-
-            // El XR Origin se escala desde su pivote (el centro del área de juego),
-            // así que si el jugador no está parado justo ahí se correría hacia
-            // afuera. Guardamos dónde está en el piso y lo devolvemos ahí.
-            var hadCamera = cam != null;
-            var before = hadCamera ? FloorPointUnder(cam.position) : Vector3.zero;
-
-            originTransform.localScale = Vector3.one * scale;
-
-            if (hadCamera)
-            {
-                var after = FloorPointUnder(cam.position);
-                originTransform.position += before - after;
-            }
+            if (pair.Key != null)
+                SetUIEnabled(pair.Key, pair.Value);
         }
 
-        ApplyMoveSpeed();
+        _savedUIState.Clear();
+    }
 
+    static bool GetUIEnabled(Behaviour interactor)
+    {
+        if (interactor is NearFarInteractor nearFar)
+            return nearFar.enableUIInteraction;
+
+        if (interactor is XRRayInteractor ray)
+            return ray.enableUIInteraction;
+
+        if (interactor is XRPokeInteractor poke)
+            return poke.enableUIInteraction;
+
+        return false;
+    }
+
+    static void SetUIEnabled(Behaviour interactor, bool value)
+    {
+        if (interactor is NearFarInteractor nearFar)
+            nearFar.enableUIInteraction = value;
+        else if (interactor is XRRayInteractor ray)
+            ray.enableUIInteraction = value;
+        else if (interactor is XRPokeInteractor poke)
+            poke.enableUIInteraction = value;
+    }
+
+    // --- altura --------------------------------------------------------------
+
+    void OnHeightSliderChanged(float value)
+    {
+        // Solo vista previa: el cambio se aplica al soltar el gatillo.
+        _heightDirty = true;
+        RefreshHeightVisuals(value, true);
+    }
+
+    void OnHeightSliderReleased()
+    {
+        if (!_heightDirty || heightController == null)
+            return;
+
+        _heightDirty = false;
+        heightController.SetHeightCm(_heightSlider.value);
+
+        if (confirmSound != null)
+            _audio.PlayOneShot(confirmSound, volume);
+    }
+
+    void OnHeightApplied(float heightCm)
+    {
         if (_heightSlider != null)
-            _heightSlider.SetValueWithoutNotify(scale);
+            _heightSlider.SetValueWithoutNotify(heightCm);
 
-        RefreshHeightLabel();
+        RefreshHeightVisuals(heightCm, false);
     }
 
-    Vector3 FloorPointUnder(Vector3 worldPoint)
+    void RefreshHeightVisuals(float sliderValue, bool previewing)
     {
-        var originTransform = xrOrigin.transform;
-        var local = originTransform.InverseTransformPoint(worldPoint);
-        local.y = 0f;
-        return originTransform.TransformPoint(local);
-    }
-
-    /// <summary>
-    /// Velocidad = velocidad del Inspector × escala × multiplicador del modo fantasma.
-    /// Se llama cada vez que cambia cualquiera de las tres cosas.
-    /// </summary>
-    public void ApplyMoveSpeed()
-    {
-        if (moveProvider == null || _baseMoveSpeed < 0f)
+        if (_heightSlider == null)
             return;
 
-        var speed = _baseMoveSpeed;
+        var current = heightController != null ? heightController.CurrentHeightCm : sliderValue;
+        var max = heightController != null ? heightController.maxHeightCm : 195f;
+        _lastShownHeight = current;
 
-        if (scaleMoveSpeed)
-            speed *= PlayerScale;
+        _heightValue.text = previewing && Mathf.Abs(sliderValue - current) >= 0.5f
+            ? $"{current:0} → <b>{sliderValue:0} cm</b>"
+            : $"<b>{current:0} cm</b>";
 
-        if (ghostMode != null && ghostMode.IsActive)
-            speed *= ghostMode.speedMultiplier;
+        SetSilhouetteHeight(_currentSilhouette, current / max);
+        SetSilhouetteHeight(_previewSilhouette, sliderValue / max);
 
-        moveProvider.moveSpeed = speed;
+        _currentCaption.text = $"Actual\n{current:0}";
+        _previewCaption.text = $"Nuevo\n{sliderValue:0}";
+
+        // La silueta "Nuevo" solo se destaca mientras hay un cambio pendiente.
+        var previewGraphic = _previewSilhouette.GetComponent<Graphic>();
+        previewGraphic.color = previewing ? accentColor : new Color(accentColor.r, accentColor.g, accentColor.b, 0.35f);
     }
 
-    void RefreshHeightLabel()
+    void SetSilhouetteHeight(RectTransform silhouette, float fraction)
     {
-        if (_heightLabel == null)
+        var h = Mathf.Clamp01(fraction) * _silhouetteMaxPx;
+        silhouette.sizeDelta = new Vector2(h * 0.5f, h);
+    }
+
+    // --- switches y radio ----------------------------------------------------
+
+    void RefreshSwitches()
+    {
+        if (locomotion == null)
             return;
 
-        var eyes = xrOrigin != null ? xrOrigin.CameraInOriginSpaceHeight * PlayerScale : 0f;
-
-        _heightLabel.text = eyes > 0.05f
-            ? $"Altura (ojos): {eyes:0.00} m   ×{PlayerScale:0.00}"
-            : $"Tamaño: ×{PlayerScale:0.00}";
+        _moveSwitch?.Show(locomotion.SmoothWalk);
+        _turnSwitch?.Show(locomotion.SmoothTurn);
     }
 
-    // --- movimiento y giro ---------------------------------------------------
-
-    /// <summary>true = caminar (smooth), false = teletransporte (blink).</summary>
-    public void SetSmoothMotion(bool smooth)
+    void OnTimeChanged(TimeOfDay time)
     {
-        // Solo la mano izquierda: en la plantilla la derecha siempre gira y teletransporta.
-        if (leftHandInput != null)
-            leftHandInput.smoothMotionEnabled = smooth;
-
-        _moveSwitch?.Set(smooth, false);
+        foreach (var option in _timeOptions)
+            option.Show(option.Value == time);
     }
 
-    /// <summary>true = giro continuo (panning), false = giro por pasos (snap).</summary>
-    public void SetSmoothTurn(bool smooth)
+    void OnTimeOptionClicked(TimeOfDay time)
     {
-        if (leftHandInput != null)
-            leftHandInput.smoothTurnEnabled = smooth;
-
-        if (rightHandInput != null)
-            rightHandInput.smoothTurnEnabled = smooth;
-
-        _turnSwitch?.Set(smooth, false);
-    }
-
-    void SetUpBlinkFade()
-    {
-        var cam = GetCamera();
-
-        if (cam == null || xrOrigin == null)
+        if (dayNight == null || dayNight.IsTransitioning || dayNight.Current == time)
             return;
 
-        var teleport = xrOrigin.GetComponentInChildren<TeleportationProvider>(true);
+        // Se marca de inmediato; la luz cambia detrás del fundido.
+        foreach (var option in _timeOptions)
+            option.Show(option.Value == time);
 
-        if (teleport == null)
-            return;
-
-        var fade = cam.GetComponent<BlinkFade>();
-
-        if (fade == null)
-            fade = cam.gameObject.AddComponent<BlinkFade>();
-
-        fade.fadeOutTime = blinkFadeOut;
-        fade.fadeInTime = blinkFadeIn;
-        fade.Attach(teleport);
-    }
-
-    // --- modo fantasma y hora ------------------------------------------------
-
-    void OnGhostModeChanged(bool active)
-    {
-        _ghostSwitch?.Set(active, false);
-
-        // El modo fantasma fuerza el movimiento continuo (volar con blink no
-        // tiene sentido), así que ese switch se bloquea mientras dure.
-        if (_moveSwitch != null)
-        {
-            _moveSwitch.Set(leftHandInput == null || leftHandInput.smoothMotionEnabled, false);
-            _moveSwitch.SetInteractable(!active);
-        }
-
-        ApplyMoveSpeed();
-    }
-
-    void OnHourChanged(float hour)
-    {
-        if (_hourLabel == null || dayNight == null)
-            return;
-
-        _hourLabel.text = dayNight.IsTransitioning
-            ? $"Hora: {DayNightController.FormatHour(hour)}  →  {DayNightController.FormatHour(dayNight.TargetHour)}"
-            : $"Hora: {DayNightController.FormatHour(hour)}";
+        dayNight.SetTimeOfDay(time);
     }
 
     void RefreshAll()
     {
-        RefreshHeightLabel();
-
-        if (_heightSlider != null)
-            _heightSlider.SetValueWithoutNotify(PlayerScale);
-
-        if (_moveSwitch != null && leftHandInput != null)
-            _moveSwitch.Set(leftHandInput.smoothMotionEnabled, false);
-
-        if (_turnSwitch != null)
+        if (heightController != null && _heightSlider != null)
         {
-            var hand = rightHandInput != null ? rightHandInput : leftHandInput;
-            if (hand != null)
-                _turnSwitch.Set(hand.smoothTurnEnabled, false);
+            _heightDirty = false;
+            _heightSlider.SetValueWithoutNotify(heightController.CurrentHeightCm);
+            RefreshHeightVisuals(heightController.CurrentHeightCm, false);
         }
 
-        if (_ghostSwitch != null)
-        {
-            _ghostSwitch.Set(ghostMode.IsActive, false);
-            _moveSwitch?.SetInteractable(!ghostMode.IsActive);
-        }
+        RefreshSwitches();
 
-        if (_hourSlider != null)
-        {
-            _hourSlider.SetValueWithoutNotify(dayNight.TargetHour);
-            OnHourChanged(dayNight.CurrentHour);
-        }
+        if (dayNight != null)
+            OnTimeChanged(dayNight.Current);
     }
 
     // --- construcción del panel ----------------------------------------------
@@ -470,79 +510,360 @@ public class SettingsMenu : MonoBehaviour
     {
         if (EventSystem.current == null)
         {
-            Debug.LogWarning(
-                $"[{name}] No hay EventSystem en la escena, así que los controles del " +
-                "menú no van a responder. Agreguen uno con GameObject > XR > UI Event System.", this);
+            Debug.LogWarning($"[{name}] No hay EventSystem en la escena: el menú no va a responder. " +
+                             "Agreguen uno con GameObject > XR > UI Event System.", this);
         }
 
         _panel = new GameObject("Settings Menu", typeof(RectTransform));
-
-        // Hijo del XR Origin: camina, gira y se escala junto con el jugador.
-        _panel.transform.SetParent(xrOrigin != null ? xrOrigin.transform : transform, false);
+        _panel.transform.SetParent(anchor != null ? anchor : transform, false);
+        _panel.transform.localPosition = localOffset;
+        _panel.transform.localRotation = Quaternion.identity;
+        _panel.transform.localScale = Vector3.one / PixelsPerMetre;
 
         var canvas = _panel.AddComponent<Canvas>();
         canvas.renderMode = RenderMode.WorldSpace;
-
         _panel.AddComponent<CanvasScaler>();
         _panel.AddComponent<GraphicRaycaster>();
         _panel.AddComponent<TrackedDeviceGraphicRaycaster>();
+        _group = _panel.AddComponent<CanvasGroup>();
 
-        var canvasRect = _panel.GetComponent<RectTransform>();
-        canvasRect.sizeDelta = panelSize * PixelsPerMetre;
-        _panel.transform.localScale = Vector3.one / PixelsPerMetre;
-
-        _panel.AddComponent<Image>().color = panelColor;
+        _panel.GetComponent<RectTransform>().sizeDelta = new Vector2(CanvasWidthPx, CanvasHeightPx);
+        MakeImage(_panel, panelColor);
 
         var rows = NewUI("Rows", _panel.transform);
-        _rowsParent = rows.GetComponent<RectTransform>();
-        Stretch(_rowsParent);
+        _rows = rows.GetComponent<RectTransform>();
+        Stretch(_rows);
 
         var layout = rows.AddComponent<VerticalLayoutGroup>();
-        layout.padding = new RectOffset(18, 18, 16, 16);
-        layout.spacing = 8f;
+        layout.padding = new RectOffset(22, 22, 20, 20);
+        layout.spacing = 10f;
         layout.childControlWidth = true;
         layout.childForceExpandWidth = true;
         layout.childControlHeight = true;
         layout.childForceExpandHeight = false;
 
-        if (!string.IsNullOrEmpty(title))
-            AddLabel(title, 30f, FontStyles.Bold, TextAlignmentOptions.Center);
+        AddText(_rows, title, 34f, FontStyles.Bold, TextAlignmentOptions.Center, 46f);
 
-        // Altura
-        _heightLabel = AddLabel("Altura", 22f, FontStyles.Normal, TextAlignmentOptions.Left);
-        _heightSlider = AddSlider(minScale, maxScale, startScale, SetPlayerScale);
+        BuildHeightSection();
 
-        AddSpacer(6f);
+        AddText(_rows, "Locomoción", 22f, FontStyles.Bold, TextAlignmentOptions.Left, 30f);
+        _moveSwitch = AddTwoSidedSwitch("Smooth walk", walkIcon, "Blink", blinkIcon,
+            v => locomotion?.SetSmoothWalk(v));
 
-        // Movimiento y giro
-        var smoothMotion = leftHandInput == null || leftHandInput.smoothMotionEnabled;
-        _moveSwitch = AddSwitch("Movimiento", "Caminar", "Blink", smoothMotion, SetSmoothMotion);
+        AddText(_rows, "Visión", 22f, FontStyles.Bold, TextAlignmentOptions.Left, 30f);
+        _turnSwitch = AddTwoSidedSwitch("Panning", panIcon, "Snapping", snapIcon,
+            v => locomotion?.SetSmoothTurn(v));
 
-        var turnHand = rightHandInput != null ? rightHandInput : leftHandInput;
-        var smoothTurn = turnHand != null && turnHand.smoothTurnEnabled;
-        _turnSwitch = AddSwitch("Giro", "Continuo", "Snap", smoothTurn, SetSmoothTurn);
-
-        // Modo fantasma
-        if (ghostMode != null)
-            _ghostSwitch = AddSwitch("Modo fantasma", "Sí", "No", ghostMode.IsActive, ghostMode.SetGhostMode);
-
-        // Hora del día
         if (dayNight != null)
         {
-            AddSpacer(6f);
-            _hourLabel = AddLabel("Hora", 22f, FontStyles.Normal, TextAlignmentOptions.Left);
-            _hourSlider = AddSlider(0f, 24f, dayNight.TargetHour, dayNight.SetTargetHour);
+            AddText(_rows, "Momento del día", 22f, FontStyles.Bold, TextAlignmentOptions.Left, 30f);
+            BuildTimeRadioGroup();
         }
 
-        AddSpacer(6f);
-        AddButton("Cerrar", offColor, () => SetOpen(false));
+        RefreshAll();
     }
+
+    void BuildHeightSection()
+    {
+        var min = heightController != null ? heightController.minHeightCm : 60f;
+        var max = heightController != null ? heightController.maxHeightCm : 195f;
+
+        // Encabezado: "Altura" ........ "170 cm"
+        var header = NewUI("Height Header", _rows);
+        SetHeight(header, 34f);
+        var headerLabel = MakeText(header.transform, "Altura", 22f, FontStyles.Bold, TextAlignmentOptions.Left);
+        Stretch(headerLabel.rectTransform);
+        _heightValue = MakeText(header.transform, "", 24f, FontStyles.Normal, TextAlignmentOptions.Right);
+        Stretch(_heightValue.rectTransform);
+        _heightValue.richText = true;
+
+        // Siluetas: "Actual" (gris) y "Nuevo" (color), apoyadas en el mismo piso.
+        var area = NewUI("Silhouettes", _rows);
+        SetHeight(area, 190f);
+        MakeImage(area, rowColor);
+
+        const float captionPx = 44f;
+        _silhouetteMaxPx = 190f - captionPx - 10f;
+
+        _currentSilhouette = MakeSilhouette(area.transform, -70f, offColor, out _currentCaption, captionPx);
+        _previewSilhouette = MakeSilhouette(area.transform, 70f, accentColor, out _previewCaption, captionPx);
+
+        // Slider
+        _heightSlider = MakeSlider(_rows, min, max, heightController != null ? heightController.CurrentHeightCm : 170f);
+        _heightSlider.wholeNumbers = true;
+        _heightSlider.onValueChanged.AddListener(OnHeightSliderChanged);
+        _heightSlider.gameObject.AddComponent<SliderReleaseHandler>().Released += OnHeightSliderReleased;
+
+        // Marcas de mínimo y máximo
+        var ticks = NewUI("Height Range", _rows);
+        SetHeight(ticks, 22f);
+        var minText = MakeText(ticks.transform, $"{min:0} cm", 18f, FontStyles.Normal, TextAlignmentOptions.Left);
+        Stretch(minText.rectTransform);
+        minText.color = dimTextColor;
+        var maxText = MakeText(ticks.transform, $"{max:0} cm", 18f, FontStyles.Normal, TextAlignmentOptions.Right);
+        Stretch(maxText.rectTransform);
+        maxText.color = dimTextColor;
+    }
+
+    RectTransform MakeSilhouette(Transform parent, float x, Color color, out TextMeshProUGUI caption, float captionPx)
+    {
+        var column = NewUI("Column", parent).GetComponent<RectTransform>();
+        column.anchorMin = new Vector2(0.5f, 0f);
+        column.anchorMax = new Vector2(0.5f, 1f);
+        column.sizeDelta = new Vector2(120f, 0f);
+        column.anchoredPosition = new Vector2(x, 0f);
+
+        var figure = NewUI("Silhouette", column);
+        var rect = figure.GetComponent<RectTransform>();
+        rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0f);
+        rect.pivot = new Vector2(0.5f, 0f);
+        rect.anchoredPosition = new Vector2(0f, 8f);
+
+        if (silhouetteTexture != null)
+        {
+            var raw = figure.AddComponent<RawImage>();
+            raw.texture = silhouetteTexture;
+            raw.color = color;
+            raw.raycastTarget = false;
+        }
+        else
+        {
+            // Sin textura: una "píldora" del alto de la persona.
+            var image = MakeImage(figure, color);
+            image.raycastTarget = false;
+        }
+
+        caption = MakeText(column, "", 17f, FontStyles.Normal, TextAlignmentOptions.Top);
+        var cr = caption.rectTransform;
+        cr.anchorMin = new Vector2(0f, 1f);
+        cr.anchorMax = new Vector2(1f, 1f);
+        cr.pivot = new Vector2(0.5f, 1f);
+        cr.sizeDelta = new Vector2(0f, captionPx);
+        cr.anchoredPosition = new Vector2(0f, -4f);
+        caption.textWrappingMode = TextWrappingModes.Normal;
+
+        return rect;
+    }
+
+    void BuildTimeRadioGroup()
+    {
+        var row = NewUI("Time Of Day", _rows);
+        SetHeight(row, 92f);
+
+        var h = row.AddComponent<HorizontalLayoutGroup>();
+        h.spacing = 10f;
+        h.childControlWidth = true;
+        h.childControlHeight = true;
+        h.childForceExpandWidth = true;
+        h.childForceExpandHeight = true;
+
+        AddRadioOption(row.transform, TimeOfDay.Dia, dayNight.dia.label, dayIcon);
+        AddRadioOption(row.transform, TimeOfDay.Mediodia, dayNight.mediodia.label, noonIcon);
+        AddRadioOption(row.transform, TimeOfDay.Noche, dayNight.noche.label, nightIcon);
+
+        OnTimeChanged(dayNight.Current);
+    }
+
+    void AddRadioOption(Transform parent, TimeOfDay value, string label, Sprite icon)
+    {
+        var go = NewUI($"Radio - {label}", parent);
+        var background = MakeImage(go, offColor);
+
+        var button = go.AddComponent<Button>();
+        button.targetGraphic = background;
+        ApplyButtonColors(button);
+        button.onClick.AddListener(() => OnTimeOptionClicked(value));
+
+        var v = go.AddComponent<VerticalLayoutGroup>();
+        v.padding = new RectOffset(6, 6, 8, 8);
+        v.spacing = 2f;
+        v.childAlignment = TextAnchor.MiddleCenter;
+        v.childControlWidth = true;
+        v.childControlHeight = true;
+        v.childForceExpandWidth = true;
+        v.childForceExpandHeight = false;
+
+        // Círculo de radio button (relleno cuando está seleccionado)
+        var dotRow = NewUI("Dot Row", go.transform);
+        SetHeight(dotRow, icon != null ? 34f : 26f);
+
+        Image iconImage = null;
+        Image dot;
+
+        if (icon != null)
+        {
+            iconImage = NewUI("Icon", dotRow.transform).AddComponent<Image>();
+            iconImage.sprite = icon;
+            iconImage.preserveAspect = true;
+            iconImage.raycastTarget = false;
+            Stretch(iconImage.rectTransform);
+            dot = null;
+        }
+        else
+        {
+            dot = NewUI("Dot", dotRow.transform).AddComponent<Image>();
+            dot.sprite = circleSprite;
+            dot.raycastTarget = false;
+            var dr = dot.rectTransform;
+            dr.anchorMin = dr.anchorMax = new Vector2(0.5f, 0.5f);
+            dr.sizeDelta = new Vector2(20f, 20f);
+        }
+
+        var text = MakeText(go.transform, label, 21f, FontStyles.Normal, TextAlignmentOptions.Center);
+        SetHeight(text.gameObject, 30f);
+
+        _timeOptions.Add(new RadioOption(value, background, text, iconImage, dot, accentColor, offColor, textColor, dimTextColor));
+    }
+
+    TwoSidedSwitch AddTwoSidedSwitch(string onLabel, Sprite onIcon, string offLabel, Sprite offIcon, Action<bool> onChanged)
+    {
+        var row = NewUI($"Switch - {onLabel} / {offLabel}", _rows);
+        SetHeight(row, 64f);
+        var background = MakeImage(row, rowColor);
+
+        var button = row.AddComponent<Button>();
+        button.targetGraphic = background;
+        ApplyButtonColors(button);
+
+        // Lado izquierdo = opción "on", lado derecho = opción "off".
+        var left = MakeSide(row.transform, onLabel, onIcon, true);
+        var right = MakeSide(row.transform, offLabel, offIcon, false);
+
+        // Switch en el centro
+        var track = NewUI("Track", row.transform).AddComponent<Image>();
+        track.sprite = roundedSprite;
+        track.type = roundedSprite != null && roundedSprite.border != Vector4.zero ? Image.Type.Sliced : Image.Type.Simple;
+        track.raycastTarget = false;
+        var tr = track.rectTransform;
+        tr.anchorMin = tr.anchorMax = new Vector2(0.5f, 0.5f);
+        tr.sizeDelta = new Vector2(74f, 34f);
+
+        var knob = NewUI("Knob", track.transform).AddComponent<Image>();
+        knob.sprite = circleSprite;
+        knob.color = Color.white;
+        knob.raycastTarget = false;
+        var kr = knob.rectTransform;
+        kr.anchorMin = kr.anchorMax = new Vector2(0.5f, 0.5f);
+        kr.sizeDelta = new Vector2(28f, 28f);
+
+        var sw = new TwoSidedSwitch(left, right, track, kr, accentColor, textColor, dimTextColor);
+        button.onClick.AddListener(() =>
+        {
+            var value = !sw.Value;
+            sw.Show(value);
+            onChanged?.Invoke(value);
+        });
+
+        return sw;
+    }
+
+    SideVisual MakeSide(Transform row, string label, Sprite icon, bool isLeft)
+    {
+        var side = NewUI(isLeft ? "Left Option" : "Right Option", row).GetComponent<RectTransform>();
+        side.anchorMin = new Vector2(isLeft ? 0f : 0.5f, 0f);
+        side.anchorMax = new Vector2(isLeft ? 0.5f : 1f, 1f);
+        side.offsetMin = new Vector2(isLeft ? 12f : 44f, 0f);
+        side.offsetMax = new Vector2(isLeft ? -44f : -12f, 0f);
+
+        var h = side.gameObject.AddComponent<HorizontalLayoutGroup>();
+        h.spacing = 8f;
+        h.childAlignment = isLeft ? TextAnchor.MiddleLeft : TextAnchor.MiddleRight;
+        h.childControlWidth = true;
+        h.childControlHeight = true;
+        h.childForceExpandWidth = false;
+        h.childForceExpandHeight = false;
+
+        Image iconImage = null;
+
+        if (icon != null)
+        {
+            iconImage = NewUI("Icon", side).AddComponent<Image>();
+            iconImage.sprite = icon;
+            iconImage.preserveAspect = true;
+            iconImage.raycastTarget = false;
+            var le = iconImage.gameObject.AddComponent<LayoutElement>();
+            le.preferredWidth = le.minWidth = 30f;
+            le.preferredHeight = le.minHeight = 30f;
+        }
+
+        var text = MakeText(side, label, 21f, FontStyles.Normal, isLeft ? TextAlignmentOptions.Left : TextAlignmentOptions.Right);
+
+        // En el lado derecho el ícono va después del texto.
+        if (!isLeft && iconImage != null)
+            iconImage.transform.SetAsLastSibling();
+
+        return new SideVisual(text, iconImage);
+    }
+
+    Slider MakeSlider(Transform parent, float min, float max, float value)
+    {
+        var root = NewUI("Slider", parent);
+        SetHeight(root, 48f);
+
+        var background = NewUI("Background", root.transform).AddComponent<Image>();
+        background.sprite = roundedSprite;
+        background.type = roundedSprite != null && roundedSprite.border != Vector4.zero ? Image.Type.Sliced : Image.Type.Simple;
+        background.color = offColor;
+        var br = background.rectTransform;
+        br.anchorMin = new Vector2(0f, 0.32f);
+        br.anchorMax = new Vector2(1f, 0.68f);
+        br.offsetMin = br.offsetMax = Vector2.zero;
+
+        var fillArea = NewUI("Fill Area", root.transform).GetComponent<RectTransform>();
+        fillArea.anchorMin = new Vector2(0f, 0.32f);
+        fillArea.anchorMax = new Vector2(1f, 0.68f);
+        fillArea.offsetMin = new Vector2(5f, 0f);
+        fillArea.offsetMax = new Vector2(-15f, 0f);
+
+        var fill = NewUI("Fill", fillArea).AddComponent<Image>();
+        fill.sprite = roundedSprite;
+        fill.type = background.type;
+        fill.color = accentColor;
+        fill.raycastTarget = false;
+        fill.rectTransform.sizeDelta = new Vector2(10f, 0f);
+
+        var handleArea = NewUI("Handle Slide Area", root.transform).GetComponent<RectTransform>();
+        Stretch(handleArea, 16f, 16f);
+
+        var handle = NewUI("Handle", handleArea).AddComponent<Image>();
+        handle.sprite = circleSprite;
+        handle.color = Color.white;
+        handle.rectTransform.sizeDelta = new Vector2(34f, 0f);
+
+        var slider = root.AddComponent<Slider>();
+        slider.fillRect = fill.rectTransform;
+        slider.handleRect = handle.rectTransform;
+        slider.targetGraphic = handle;
+        slider.direction = Slider.Direction.LeftToRight;
+        slider.minValue = min;
+        slider.maxValue = max;
+        slider.SetValueWithoutNotify(value);
+        ApplyButtonColors(slider);
+
+        return slider;
+    }
+
+    // --- helpers de UI -------------------------------------------------------
 
     GameObject NewUI(string objectName, Transform parent)
     {
         var go = new GameObject(objectName, typeof(RectTransform));
         go.transform.SetParent(parent, false);
         return go;
+    }
+
+    Image MakeImage(GameObject go, Color color)
+    {
+        var image = go.AddComponent<Image>();
+        image.color = color;
+
+        if (roundedSprite != null)
+        {
+            image.sprite = roundedSprite;
+            image.type = roundedSprite.border != Vector4.zero ? Image.Type.Sliced : Image.Type.Simple;
+        }
+
+        return image;
     }
 
     static void Stretch(RectTransform rect, float left = 0f, float right = 0f, float bottom = 0f, float top = 0f)
@@ -556,7 +877,6 @@ public class SettingsMenu : MonoBehaviour
     static void SetHeight(GameObject go, float height)
     {
         var element = go.GetComponent<LayoutElement>();
-
         if (element == null)
             element = go.AddComponent<LayoutElement>();
 
@@ -566,261 +886,212 @@ public class SettingsMenu : MonoBehaviour
 
     TextMeshProUGUI MakeText(Transform parent, string text, float size, FontStyles style, TextAlignmentOptions alignment)
     {
-        var go = NewUI("Text", parent);
-        var label = go.AddComponent<TextMeshProUGUI>();
+        var label = NewUI("Text", parent).AddComponent<TextMeshProUGUI>();
         label.text = text;
         label.fontSize = size;
         label.fontStyle = style;
         label.color = textColor;
         label.alignment = alignment;
         label.textWrappingMode = TextWrappingModes.NoWrap;
-        label.overflowMode = TextOverflowModes.Ellipsis;
+        label.overflowMode = TextOverflowModes.Overflow;
         label.raycastTarget = false;
         return label;
     }
 
-    TextMeshProUGUI AddLabel(string text, float size, FontStyles style, TextAlignmentOptions alignment)
+    TextMeshProUGUI AddText(Transform parent, string text, float size, FontStyles style, TextAlignmentOptions alignment, float height)
     {
-        var label = MakeText(_rowsParent, text, size, style, alignment);
-        SetHeight(label.gameObject, size * 1.5f);
+        var label = MakeText(parent, text, size, style, alignment);
+        SetHeight(label.gameObject, height);
         return label;
     }
 
-    void AddSpacer(float height)
-    {
-        SetHeight(NewUI("Spacer", _rowsParent), height);
-    }
-
-    void ApplyButtonColors(Selectable selectable)
+    static void ApplyButtonColors(Selectable selectable)
     {
         var colors = selectable.colors;
         colors.normalColor = Color.white;
-        colors.highlightedColor = new Color(1.25f, 1.25f, 1.25f);
-        colors.pressedColor = new Color(0.7f, 0.7f, 0.7f);
+        colors.highlightedColor = new Color(1.2f, 1.2f, 1.2f);
+        colors.pressedColor = new Color(0.75f, 0.75f, 0.75f);
         colors.selectedColor = Color.white;
         colors.disabledColor = new Color(0.6f, 0.6f, 0.6f, 0.5f);
         colors.fadeDuration = 0.05f;
         selectable.colors = colors;
     }
 
-    Button AddButton(string text, Color color, UnityEngine.Events.UnityAction onClick)
-    {
-        var go = NewUI($"Button - {text}", _rowsParent);
-        SetHeight(go, 52f);
+    Vector3 UpVector() => xrOrigin != null ? xrOrigin.transform.up : Vector3.up;
 
-        var image = go.AddComponent<Image>();
-        image.color = color;
-
-        var button = go.AddComponent<Button>();
-        button.targetGraphic = image;
-        ApplyButtonColors(button);
-        button.onClick.AddListener(onClick);
-
-        var label = MakeText(go.transform, text, 22f, FontStyles.Normal, TextAlignmentOptions.Center);
-        Stretch(label.rectTransform, 8f, 8f, 4f, 4f);
-
-        return button;
-    }
-
-    Slider AddSlider(float min, float max, float value, Action<float> onChanged)
-    {
-        var root = NewUI("Slider", _rowsParent);
-        SetHeight(root, 44f);
-
-        var background = NewUI("Background", root.transform).GetComponent<RectTransform>();
-        background.anchorMin = new Vector2(0f, 0.35f);
-        background.anchorMax = new Vector2(1f, 0.65f);
-        background.offsetMin = Vector2.zero;
-        background.offsetMax = Vector2.zero;
-        background.gameObject.AddComponent<Image>().color = offColor;
-
-        var fillArea = NewUI("Fill Area", root.transform).GetComponent<RectTransform>();
-        fillArea.anchorMin = new Vector2(0f, 0.35f);
-        fillArea.anchorMax = new Vector2(1f, 0.65f);
-        fillArea.offsetMin = new Vector2(5f, 0f);
-        fillArea.offsetMax = new Vector2(-15f, 0f);
-
-        var fill = NewUI("Fill", fillArea).GetComponent<RectTransform>();
-        fill.sizeDelta = new Vector2(10f, 0f);
-        var fillImage = fill.gameObject.AddComponent<Image>();
-        fillImage.color = accentColor;
-        fillImage.raycastTarget = false;
-
-        var handleArea = NewUI("Handle Slide Area", root.transform).GetComponent<RectTransform>();
-        Stretch(handleArea, 14f, 14f);
-
-        var handle = NewUI("Handle", handleArea).GetComponent<RectTransform>();
-        handle.sizeDelta = new Vector2(28f, 0f);
-        var handleImage = handle.gameObject.AddComponent<Image>();
-        handleImage.color = Color.white;
-
-        var slider = root.AddComponent<Slider>();
-        slider.fillRect = fill;
-        slider.handleRect = handle;
-        slider.targetGraphic = handleImage;
-        slider.direction = Slider.Direction.LeftToRight;
-        slider.wholeNumbers = false;
-        slider.minValue = min;
-        slider.maxValue = max;
-        slider.SetValueWithoutNotify(value);
-        ApplyButtonColors(slider);
-
-        slider.onValueChanged.AddListener(v => onChanged(v));
-
-        return slider;
-    }
-
-    SwitchRow AddSwitch(string label, string onText, string offText, bool initial, Action<bool> onChanged)
-    {
-        var row = NewUI($"Switch - {label}", _rowsParent);
-        SetHeight(row, 52f);
-
-        var h = row.AddComponent<HorizontalLayoutGroup>();
-        h.spacing = 10f;
-        h.childControlWidth = true;
-        h.childControlHeight = true;
-        h.childForceExpandWidth = false;
-        h.childForceExpandHeight = true;
-
-        var text = MakeText(row.transform, label, 22f, FontStyles.Normal, TextAlignmentOptions.Left);
-        text.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
-
-        var pill = NewUI("Pill", row.transform);
-        var pillElement = pill.AddComponent<LayoutElement>();
-        pillElement.minWidth = 130f;
-        pillElement.preferredWidth = 130f;
-
-        var image = pill.AddComponent<Image>();
-
-        var button = pill.AddComponent<Button>();
-        button.targetGraphic = image;
-        ApplyButtonColors(button);
-
-        var state = MakeText(pill.transform, "", 22f, FontStyles.Bold, TextAlignmentOptions.Center);
-        Stretch(state.rectTransform, 6f, 6f, 2f, 2f);
-
-        var sw = new SwitchRow(button, image, state, onText, offText, accentColor, offColor, onChanged);
-        sw.Set(initial, false);
-        return sw;
-    }
-
-    /// <summary>Un botón que se comporta como interruptor ON/OFF.</summary>
-    sealed class SwitchRow
-    {
-        readonly Button _button;
-        readonly Image _image;
-        readonly TextMeshProUGUI _state;
-        readonly string _onText;
-        readonly string _offText;
-        readonly Color _onColor;
-        readonly Color _offColor;
-        readonly Action<bool> _onChanged;
-
-        public bool Value { get; private set; }
-
-        public SwitchRow(Button button, Image image, TextMeshProUGUI state, string onText, string offText,
-            Color onColor, Color offColor, Action<bool> onChanged)
-        {
-            _button = button;
-            _image = image;
-            _state = state;
-            _onText = onText;
-            _offText = offText;
-            _onColor = onColor;
-            _offColor = offColor;
-            _onChanged = onChanged;
-
-            _button.onClick.AddListener(() => Set(!Value, true));
-        }
-
-        public void Set(bool value, bool notify)
-        {
-            Value = value;
-            _image.color = value ? _onColor : _offColor;
-            _state.text = value ? _onText : _offText;
-
-            if (notify)
-                _onChanged?.Invoke(value);
-        }
-
-        public void SetInteractable(bool interactable) => _button.interactable = interactable;
-    }
-
-    // --- helpers -------------------------------------------------------------
-
-    void SetUpAudioSource()
-    {
-        _audioSource = GetComponent<AudioSource>();
-
-        if (_audioSource == null)
-            _audioSource = gameObject.AddComponent<AudioSource>();
-
-        _audioSource.playOnAwake = false;
-        _audioSource.spatialBlend = 0f;
-    }
-
-    Transform GetCamera()
-    {
-        if (xrOrigin != null && xrOrigin.Camera != null)
-            return xrOrigin.Camera.transform;
-
-        return Camera.main != null ? Camera.main.transform : null;
-    }
+    // --- referencias ---------------------------------------------------------
 
     void FindReferences()
     {
         if (xrOrigin == null)
             xrOrigin = FindAnyObjectByType<XROrigin>();
 
-        if (xrOrigin != null)
-        {
-            if (moveProvider == null)
-                moveProvider = xrOrigin.GetComponentInChildren<ContinuousMoveProvider>(true);
-
-            if (leftHandInput == null || rightHandInput == null)
-            {
-                var managers = xrOrigin.GetComponentsInChildren<ControllerInputActionManager>(true);
-
-                foreach (var manager in managers)
-                {
-                    if (leftHandInput == null && IsNamed(manager.transform, "left"))
-                        leftHandInput = manager;
-                    else if (rightHandInput == null && IsNamed(manager.transform, "right"))
-                        rightHandInput = manager;
-                }
-
-                // Si los nombres no ayudan, el primero es el izquierdo (orden de la plantilla).
-                if (leftHandInput == null && managers.Length > 0)
-                    leftHandInput = managers[0];
-
-                if (rightHandInput == null && managers.Length > 1)
-                    rightHandInput = managers[1];
-            }
-        }
-
-        if (ghostMode == null)
-            ghostMode = FindAnyObjectByType<GhostMode>();
-
-        if (dayNight == null)
-            dayNight = FindAnyObjectByType<DayNightController>();
-
         if (xrOrigin == null)
             Debug.LogWarning($"[{name}] No se encontró un XR Origin en la escena.", this);
 
-        if (leftHandInput == null)
-            Debug.LogWarning($"[{name}] No se encontró el ControllerInputActionManager del control " +
-                             "izquierdo; los switches de movimiento y giro no harán nada.", this);
+        _camera = xrOrigin != null && xrOrigin.Camera != null
+            ? xrOrigin.Camera.transform
+            : Camera.main != null ? Camera.main.transform : null;
+
+        if (anchor == null && xrOrigin != null)
+            anchor = FindLeftAnchor();
+
+        if (heightController == null)
+            heightController = FindAnyObjectByType<PlayerHeightController>();
+        if (heightController == null)
+            heightController = gameObject.AddComponent<PlayerHeightController>();
+
+        if (locomotion == null)
+            locomotion = FindAnyObjectByType<LocomotionModeController>();
+        if (locomotion == null)
+            locomotion = gameObject.AddComponent<LocomotionModeController>();
+
+        if (dayNight == null)
+            dayNight = FindAnyObjectByType<DayNightController>();
+        if (dayNight == null)
+            dayNight = gameObject.AddComponent<DayNightController>();
+
+        if (xrOrigin != null)
+        {
+            foreach (var b in xrOrigin.GetComponentsInChildren<Behaviour>(true))
+            {
+                if ((b is NearFarInteractor || b is XRRayInteractor || b is XRPokeInteractor) &&
+                    HandSide.IsLeft(b.transform, xrOrigin.transform))
+                {
+                    _leftUIInteractors.Add(b);
+                }
+            }
+        }
     }
 
-    static bool IsNamed(Transform t, string word)
+    Transform FindLeftAnchor()
     {
-        // Revisa el objeto y sus dos padres ("Left Controller", "Left Hand", etc.).
-        for (var i = 0; i < 3 && t != null; i++, t = t.parent)
+        Transform hand = null;
+
+        foreach (var t in xrOrigin.GetComponentsInChildren<Transform>(true))
         {
-            if (t.name.ToLowerInvariant().Contains(word))
-                return true;
+            var lower = t.name.ToLowerInvariant();
+
+            if (lower == "left controller")
+                return t;
+
+            if (hand == null && lower.Contains("left") && (lower.Contains("controller") || lower.Contains("hand")))
+                hand = t;
         }
 
-        return false;
+        if (hand == null)
+            Debug.LogWarning($"[{name}] No se encontró la mano izquierda; el menú queda en {name}.", this);
+
+        return hand;
     }
+
+    // --- piezas de UI con estado ---------------------------------------------
+
+    sealed class SideVisual
+    {
+        public readonly TextMeshProUGUI Text;
+        public readonly Image Icon;
+
+        public SideVisual(TextMeshProUGUI text, Image icon)
+        {
+            Text = text;
+            Icon = icon;
+        }
+
+        public void Show(bool active, Color on, Color off)
+        {
+            Text.color = active ? on : off;
+            Text.fontStyle = active ? FontStyles.Bold : FontStyles.Normal;
+
+            if (Icon != null)
+                Icon.color = active ? on : off;
+        }
+    }
+
+    /// <summary>Switch con una opción a cada lado. El lado activo se resalta y la perilla se mueve hacia él.</summary>
+    sealed class TwoSidedSwitch
+    {
+        readonly SideVisual _left;
+        readonly SideVisual _right;
+        readonly Image _track;
+        readonly RectTransform _knob;
+        readonly Color _accent;
+        readonly Color _on;
+        readonly Color _off;
+
+        /// <summary>true = opción izquierda activa.</summary>
+        public bool Value { get; private set; }
+
+        public TwoSidedSwitch(SideVisual left, SideVisual right, Image track, RectTransform knob,
+            Color accent, Color on, Color off)
+        {
+            _left = left;
+            _right = right;
+            _track = track;
+            _knob = knob;
+            _accent = accent;
+            _on = on;
+            _off = off;
+        }
+
+        public void Show(bool leftActive)
+        {
+            Value = leftActive;
+            _left.Show(leftActive, _on, _off);
+            _right.Show(!leftActive, _on, _off);
+            _track.color = _accent;
+            _knob.anchoredPosition = new Vector2(leftActive ? -20f : 20f, 0f);
+        }
+    }
+
+    sealed class RadioOption
+    {
+        public readonly TimeOfDay Value;
+        readonly Image _background;
+        readonly TextMeshProUGUI _text;
+        readonly Image _icon;
+        readonly Image _dot;
+        readonly Color _accent;
+        readonly Color _offColor;
+        readonly Color _on;
+        readonly Color _off;
+
+        public RadioOption(TimeOfDay value, Image background, TextMeshProUGUI text, Image icon, Image dot,
+            Color accent, Color offColor, Color on, Color off)
+        {
+            Value = value;
+            _background = background;
+            _text = text;
+            _icon = icon;
+            _dot = dot;
+            _accent = accent;
+            _offColor = offColor;
+            _on = on;
+            _off = off;
+        }
+
+        public void Show(bool selected)
+        {
+            _background.color = selected ? _accent : _offColor;
+            _text.color = selected ? _on : _off;
+            _text.fontStyle = selected ? FontStyles.Bold : FontStyles.Normal;
+
+            if (_icon != null)
+                _icon.color = selected ? _on : _off;
+
+            if (_dot != null)
+                _dot.color = selected ? Color.white : new Color(1f, 1f, 1f, 0.25f);
+        }
+    }
+}
+
+/// <summary>
+/// Avisa cuando se suelta el gatillo (pointer up) sobre un slider. Lo agrega
+/// SettingsMenu por código.
+/// </summary>
+public class SliderReleaseHandler : MonoBehaviour, IPointerUpHandler
+{
+    public event Action Released;
+
+    public void OnPointerUp(PointerEventData eventData) => Released?.Invoke();
 }

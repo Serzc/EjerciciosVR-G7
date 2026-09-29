@@ -235,6 +235,83 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 5161989964646342875, guid: c18c2334d0f5bb94cbb090401535d577, type: 3}
   m_PrefabInstance: {fileID: 8312469332701707593}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &20023805
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 20023807}
+  - component: {fileID: 20023806}
+  m_Layer: 0
+  m_Name: Menu
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &20023806
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 20023805}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 714850a2ad7e24bc9998a15f7131a724, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SettingsMenu
+  toggleActionReference: {fileID: 0}
+  alsoBindKeyboard: 1
+  openOnStart: 0
+  fadeDuration: 0.15
+  anchor: {fileID: 0}
+  localOffset: {x: 0.06, y: 0.17, z: 0.03}
+  faceCamera: 1
+  panelWidth: 0.22
+  rightHandOnly: 1
+  xrOrigin: {fileID: 0}
+  heightController: {fileID: 0}
+  locomotion: {fileID: 0}
+  dayNight: {fileID: 0}
+  silhouetteTexture: {fileID: 0}
+  roundedSprite: {fileID: 0}
+  circleSprite: {fileID: 0}
+  walkIcon: {fileID: 0}
+  blinkIcon: {fileID: 0}
+  snapIcon: {fileID: 0}
+  panIcon: {fileID: 0}
+  dayIcon: {fileID: 0}
+  noonIcon: {fileID: 0}
+  nightIcon: {fileID: 0}
+  title: Ajustes
+  panelColor: {r: 0.09, g: 0.1, b: 0.13, a: 0.95}
+  rowColor: {r: 0.16, g: 0.17, b: 0.21, a: 1}
+  accentColor: {r: 0.2, g: 0.47, b: 0.95, a: 1}
+  offColor: {r: 0.32, g: 0.34, b: 0.39, a: 1}
+  textColor: {r: 1, g: 1, b: 1, a: 1}
+  dimTextColor: {r: 1, g: 1, b: 1, a: 0.4}
+  openSound: {fileID: 0}
+  confirmSound: {fileID: 0}
+  volume: 0.8
+--- !u!4 &20023807
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 20023805}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -11.146, y: 3.967, z: -2.134}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &73808061
 GameObject:
   m_ObjectHideFlags: 0
@@ -12638,7 +12715,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8135023674665499069, guid: 58d0a4ac86f2348deb02f3880c71378e, type: 3}
       propertyPath: m_IsActive
-      value: 0
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 8518324294302271954, guid: 58d0a4ac86f2348deb02f3880c71378e, type: 3}
       propertyPath: m_LocalPosition.x
@@ -19142,3 +19219,4 @@ SceneRoots:
   - {fileID: 610590593}
   - {fileID: 1825945902}
   - {fileID: 1601569174}
+  - {fileID: 20023807}
