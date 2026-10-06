@@ -93,13 +93,14 @@ public class DayNightController : MonoBehaviour
     {
         label = "Mediodía",
         sunRotation = new Vector3(75f, 30f, 0f),
-        sunColor = new Color(1f, 0.97f, 0.92f),
+        // Mediodía cálido / anaranjado.
+        sunColor = new Color(1f, 0.72f, 0.42f),
         sunIntensity = 1.4f,
-        ambientColor = new Color(0.60f, 0.64f, 0.70f),
+        ambientColor = new Color(0.70f, 0.58f, 0.46f),
         ambientIntensity = 1.1f,
-        fogColor = new Color(0.78f, 0.84f, 0.90f),
+        fogColor = new Color(0.92f, 0.74f, 0.55f),
         skyExposure = 1.3f,
-        skyTint = new Color(0.5f, 0.5f, 0.5f, 1f),
+        skyTint = new Color(0.62f, 0.48f, 0.36f, 1f),
     };
 
     public Preset noche = new Preset
