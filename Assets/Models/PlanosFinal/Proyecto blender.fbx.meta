@@ -3,7 +3,132 @@ guid: 935b0ca3910f018488e98baba98c781c
 ModelImporter:
   serializedVersion: 24501
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Acera
+    second: {fileID: 2100000, guid: 4ba4551745d11eb4e8439da940e389b2, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Calzada
+    second: {fileID: 2100000, guid: 02c1a49f7602a884dadeb94e56484126, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Carro
+    second: {fileID: 2100000, guid: 73b6baa8b64d3ca4096c4a1319d004f2, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Cielo raso blanco
+    second: {fileID: 2100000, guid: 5d4e9c5a6f347bf47a15ed30e6e39577, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Concreto escaleras
+    second: {fileID: 2100000, guid: 2b0cca653fd71064f9005cc7bcb77687, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Cubierta gris
+    second: {fileID: 2100000, guid: 7debae761d45c5b48a49aadcc9d6ac43, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Estacionamiento
+    second: {fileID: 2100000, guid: 8f46510443fb318429a1ac0443d4aea9, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Fachada Piedra
+    second: {fileID: 2100000, guid: aa9d976c50f6ebe479a824865616960b, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Fachada Piedra.001
+    second: {fileID: 2100000, guid: 91e74f2dd142cf44d9ed5ae813e9fbc2, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Fachada Piedra.002
+    second: {fileID: 2100000, guid: 3c48e796f00796b4296a8f233b2551a5, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Llantas carro
+    second: {fileID: 2100000, guid: ef18f0fad668cae4db25c85f3151872f, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Madera puertas
+    second: {fileID: 2100000, guid: b3af4fdb1af068d4cb2ae3c7c4fcde1e, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Marcos Ventanas
+    second: {fileID: 2100000, guid: 9130f9bf0b7700041a02ef180101293e, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Metal barandas
+    second: {fileID: 2100000, guid: 9f621a816ca730546a58616109f8a318, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Paredes Base
+    second: {fileID: 2100000, guid: 1859a2d70193f3b40ad8e25965b997cc, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Paredes Base.001
+    second: {fileID: 2100000, guid: 0790325b1e4ba16489fa9c70bec9b5b0, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Piso
+    second: {fileID: 2100000, guid: 0e35f909d9e8a9f4a93b373adf398eda, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Tapia.001
+    second: {fileID: 2100000, guid: e2910402c452d244d8b8bb73be4d840d, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Ventanas carro
+    second: {fileID: 2100000, guid: 911394f482acfa948a68faef7d6f0eed, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Vidrio ventanas
+    second: {fileID: 2100000, guid: 75934e77cc126e04388f37fbfa595288, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Zona verde
+    second: {fileID: 2100000, guid: 8a4609cf90cc6b34aae998b3bf9fd999, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: centro aros
+    second: {fileID: 2100000, guid: f137cb4f457d9ce438c63815e3ffe581, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: fachada_
+    second: {fileID: 2100000, guid: 2f170efcbf3775b4c838136d1f62ef27, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: focos delanteros
+    second: {fileID: 2100000, guid: 0fe3317110f62bf42a9752f2e803beff, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: focos traseros
+    second: {fileID: 2100000, guid: ebb5cceb41af9cd4faea000088b61be4, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0
