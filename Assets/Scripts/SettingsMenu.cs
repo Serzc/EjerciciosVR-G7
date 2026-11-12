@@ -21,7 +21,8 @@ using UnityEngine.XR.Interaction.Toolkit.UI;
 /// Contenido:
 ///  - Altura (60 a 195 cm): slider continuo con silueta humana de referencia.
 ///    El cambio de altura se aplica cuando se suelta el gatillo sobre el slider.
-///  - Locomoción: smooth walk / blink.
+///  - Locomoción: smooth walk / blink. Las dos usan el joystick izquierdo (el
+///    blink apunta con el rayo de la mano izquierda y salta al destino marcado).
 ///  - Visión: snapping / panning.
 ///  - Momento del día: día / mediodía / noche (radio buttons, con fundido).
 ///
