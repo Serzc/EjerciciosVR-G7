@@ -63,6 +63,9 @@ public class LocomotionModeController : MonoBehaviour
              "El rayo también pasa a ser recto, porque un arco invisible no se puede apuntar.")]
     public bool hideTeleportArc = true;
 
+    [Tooltip("Muestra los Teleport Pins del piso solo en modo blink: con smooth walk quedan invisibles.")]
+    public bool hideDestinationPadsWhenWalking = true;
+
     [Header("Referencias (se buscan solas si se dejan vacías)")]
 
     public XROrigin xrOrigin;
@@ -174,6 +177,8 @@ public class LocomotionModeController : MonoBehaviour
 
         if (smooth)
             _pin?.Hide();
+
+        SetDestinationPadsVisible(!smooth);
 
         Changed?.Invoke();
     }
@@ -298,6 +303,22 @@ public class LocomotionModeController : MonoBehaviour
 
         if (lineVisual != null)
             lineVisual.enabled = false;
+    }
+
+    /// <summary>
+    /// Prende o apaga el dibujo de los Teleport Pins del piso. Solo toca los
+    /// Renderers: los anchors siguen activos, así que el blink no se rompe.
+    /// </summary>
+    void SetDestinationPadsVisible(bool visible)
+    {
+        if (!hideDestinationPadsWhenWalking)
+            return;
+
+        foreach (var anchor in FindObjectsByType<TeleportationAnchor>(FindObjectsInactive.Include))
+        {
+            foreach (var padRenderer in anchor.GetComponentsInChildren<Renderer>(true))
+                padRenderer.enabled = visible;
+        }
     }
 
     void WarnIfNoTeleportTargets()
