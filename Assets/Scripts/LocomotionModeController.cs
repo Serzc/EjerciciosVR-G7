@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Unity.XR.CoreUtils;
 using UnityEngine;
 using UnityEngine.XR.Interaction.Toolkit.Interactors;
+using UnityEngine.XR.Interaction.Toolkit.Interactors.Visuals;
 using UnityEngine.XR.Interaction.Toolkit.Locomotion;
 using UnityEngine.XR.Interaction.Toolkit.Locomotion.Movement;
 using UnityEngine.XR.Interaction.Toolkit.Locomotion.Teleportation;
@@ -13,10 +14,13 @@ using UnityEngine.XR.Interaction.Toolkit.Samples.StarterAssets;
 ///
 /// Locomoción (siempre con el joystick IZQUIERDO):
 ///  - Smooth walk: se camina de forma continua con el joystick izquierdo.
-///  - Blink: se apunta con el rayo de la mano izquierda. Al empujar el joystick
-///    hacia adelante aparece el arco y una chincheta (como el pin de Google
-///    Maps) en el lugar exacto donde va a caer el jugador; al soltar el
-///    joystick el jugador aparece ahí, con un fundido a negro corto.
+///  - Blink: se apunta con la mano izquierda. Al empujar el joystick hacia
+///    adelante aparece un punto plano (tipo el pin de Google Maps) en el
+///    destino, y al soltar el joystick el jugador salta ahí, con un fundido a
+///    negro corto. El arco del rayo está oculto: solo se ve el punto.
+///
+/// Los destinos del blink son los Teleport Pins del piso de la escena
+/// (TeleportationAnchor), no cualquier punto del suelo.
 ///
 /// El switch "Smooth walk / Blink" del menú de ajustes cambia entre las dos y
 /// las dos usan el mismo joystick izquierdo.
@@ -46,18 +50,18 @@ public class LocomotionModeController : MonoBehaviour
     [Tooltip("Segundos que tarda en aclarar después del salto.")]
     public float blinkFadeIn = 0.18f;
 
-    [Tooltip("Muestra una chincheta en el destino mientras se apunta, como el pin de Google Maps.")]
+    [Tooltip("Muestra un punto en el destino mientras se apunta, tipo el pin de Google Maps.")]
     public bool showDestinationPin = true;
 
-    [Tooltip("Color de la chincheta del destino.")]
-    public Color destinationPinColor = new Color(0.92f, 0.22f, 0.21f, 1f);
+    [Tooltip("Material opcional para el punto del destino. Vacío = se crea uno translúcido con 'destinationPinColor'.")]
+    public Material destinationPinMaterial;
 
-    [Header("Área de teletransporte")]
+    [Tooltip("Color del punto del destino cuando no se asignó un material.")]
+    public Color destinationPinColor = new Color(1f, 1f, 1f, 0.55f);
 
-    [Tooltip("Si la escena no tiene ninguna zona de teletransporte activa, prende las que estén " +
-             "apagadas (por ejemplo el 'Teleport Area Setup' del template). Sin zona activa el blink " +
-             "no puede mover al jugador.")]
-    public bool activateInactiveTeleportAreas = true;
+    [Tooltip("Oculta el arco del rayo de teletransporte: solo se ve el punto del destino. " +
+             "El rayo también pasa a ser recto, porque un arco invisible no se puede apuntar.")]
+    public bool hideTeleportArc = true;
 
     [Header("Referencias (se buscan solas si se dejan vacías)")]
 
@@ -113,7 +117,9 @@ public class LocomotionModeController : MonoBehaviour
         _fader = ScreenFader.GetOrCreate(_camera);
 
         if (showDestinationPin)
-            _pin = new TeleportPin(destinationPinColor, _camera);
+            _pin = new TeleportPin(destinationPinColor, destinationPinMaterial);
+
+        HideTeleportArc();
 
         if (teleportationProvider != null)
         {
@@ -123,7 +129,7 @@ public class LocomotionModeController : MonoBehaviour
             teleportationProvider.locomotionStateChanged += OnTeleportStateChanged;
         }
 
-        ActivateInactiveTeleportAreas();
+        WarnIfNoTeleportTargets();
     }
 
     void OnDestroy()
@@ -277,60 +283,35 @@ public class LocomotionModeController : MonoBehaviour
         return null;
     }
 
-    // --- áreas de teletransporte --------------------------------------------
+    // --- arco y destinos -----------------------------------------------------
 
-    void ActivateInactiveTeleportAreas()
+    void HideTeleportArc()
     {
-        if (!activateInactiveTeleportAreas)
+        if (!hideTeleportArc || leftTeleportInteractor == null)
             return;
 
-        var areas = FindObjectsByType<BaseTeleportationInteractable>(FindObjectsInactive.Include);
+        // Un arco que no se ve no se puede apuntar: con el arco oculto el rayo
+        // va recto desde la mano.
+        leftTeleportInteractor.lineType = XRRayInteractor.LineType.StraightLine;
 
-        if (areas.Length == 0)
-        {
-            Debug.LogWarning($"[{name}] La escena no tiene ninguna zona de teletransporte, así que " +
-                             "el blink no va a poder mover al jugador. Agregá un Teleportation Area " +
-                             "al piso (GameObject > XR > Teleport Area).", this);
-            return;
-        }
+        var lineVisual = leftTeleportInteractor.GetComponentInChildren<XRInteractorLineVisual>(true);
 
-        foreach (var area in areas)
+        if (lineVisual != null)
+            lineVisual.enabled = false;
+    }
+
+    void WarnIfNoTeleportTargets()
+    {
+        var targets = FindObjectsByType<BaseTeleportationInteractable>(FindObjectsInactive.Exclude);
+
+        foreach (var target in targets)
         {
-            if (area.isActiveAndEnabled)
+            if (target.isActiveAndEnabled)
                 return;
         }
 
-        foreach (var area in areas)
-        {
-            if (!area.isActiveAndEnabled)
-            {
-                ActivateHierarchy(area.gameObject);
-
-                if (!area.enabled)
-                    area.enabled = true;
-
-                Debug.Log($"[{name}] Se activó la zona de teletransporte '{area.name}'.", area);
-            }
-        }
-    }
-
-    /// <summary>
-    /// Activa el objeto y todos sus padres apagados. Hace falta porque en las
-    /// escenas del template la zona de teletransporte está dentro de un
-    /// 'Teleport Area Setup' apagado, y prender el hijo solo no alcanza.
-    /// </summary>
-    static void ActivateHierarchy(GameObject go)
-    {
-        var toActivate = new List<GameObject>();
-
-        for (var t = go.transform; t != null; t = t.parent)
-        {
-            if (!t.gameObject.activeSelf)
-                toActivate.Add(t.gameObject);
-        }
-
-        for (var i = toActivate.Count - 1; i >= 0; i--)
-            toActivate[i].SetActive(true);
+        Debug.LogWarning($"[{name}] La escena no tiene destinos de teletransporte activos, así que el " +
+                         "blink no va a poder mover al jugador. Agregá Teleport Pins al piso.", this);
     }
 
     // --- mano derecha --------------------------------------------------------
@@ -417,38 +398,31 @@ public class LocomotionModeController : MonoBehaviour
 }
 
 /// <summary>
-/// Chincheta con forma de pin de Google Maps que marca dónde va a caer el
-/// jugador mientras apunta con el rayo de teletransporte.
-/// Se arma por código con primitivas para no depender de ningún prefab.
+/// Punto plano que marca dónde va a caer el jugador mientras apunta con el
+/// rayo de teletransporte. Es apenas un disco translúcido en el piso, para que
+/// el destino se lea sin tapar la escena.
 /// </summary>
 sealed class TeleportPin
 {
     const int IgnoreRaycastLayer = 2;
+    const float Diameter = 0.30f;
+    const float Thickness = 0.006f;
+
+    // Flota apenas sobre el piso: así no pelea con el brillo (z-fighting) de
+    // los Teleport Pins que ya están dibujados en la escena.
+    const float HoverHeight = 0.02f;
 
     readonly Transform _root;
-    readonly Camera _camera;
 
-    public TeleportPin(Color color, Camera camera)
+    public TeleportPin(Color color, Material material)
     {
-        _camera = camera;
-
         var go = new GameObject("Teleport Destination Pin");
         go.layer = IgnoreRaycastLayer;
         _root = go.transform;
 
-        var material = CreateUnlitMaterial(color);
-
-        var stem = CreatePart(PrimitiveType.Cylinder, "Stem", _root, material);
-        stem.localPosition = new Vector3(0f, 0.05f, 0f);
-        stem.localScale = new Vector3(0.02f, 0.05f, 0.02f);
-
-        var head = CreatePart(PrimitiveType.Sphere, "Head", _root, material);
-        head.localPosition = new Vector3(0f, 0.125f, 0f);
-        head.localScale = Vector3.one * 0.07f;
-
-        var hole = CreatePart(PrimitiveType.Sphere, "Hole", _root, CreateUnlitMaterial(Color.white));
-        hole.localPosition = new Vector3(0f, 0.125f, 0.03f);
-        hole.localScale = Vector3.one * 0.026f;
+        var disc = CreateDisc(_root, material != null ? material : CreateTranslucentMaterial(color));
+        disc.localPosition = new Vector3(0f, Thickness * 0.5f, 0f);
+        disc.localScale = new Vector3(Diameter, Thickness * 0.5f, Diameter);
 
         go.SetActive(false);
     }
@@ -460,23 +434,7 @@ sealed class TeleportPin
         else
             normal.Normalize();
 
-        var viewer = _camera != null ? _camera.transform.position : position - Vector3.forward;
-        var forward = Vector3.ProjectOnPlane(viewer - position, normal);
-
-        if (forward.sqrMagnitude < 0.0001f)
-            forward = Vector3.ProjectOnPlane(Vector3.forward, normal);
-
-        if (forward.sqrMagnitude < 0.0001f)
-            forward = Vector3.ProjectOnPlane(Vector3.right, normal);
-
-        // Flota un poco, como el pin animado de Google Maps.
-        var bob = 0.008f + 0.008f * Mathf.Sin(Time.time * 3.5f);
-
-        var rotation = forward.sqrMagnitude < 0.0001f
-            ? Quaternion.FromToRotation(Vector3.up, normal)
-            : Quaternion.LookRotation(forward, normal);
-
-        _root.SetPositionAndRotation(position + normal * bob, rotation);
+        _root.SetPositionAndRotation(position + normal * HoverHeight, Quaternion.FromToRotation(Vector3.up, normal));
 
         if (!_root.gameObject.activeSelf)
             _root.gameObject.SetActive(true);
@@ -494,36 +452,35 @@ sealed class TeleportPin
             UnityEngine.Object.Destroy(_root.gameObject);
     }
 
-    static Transform CreatePart(PrimitiveType type, string partName, Transform parent, Material material)
+    static Transform CreateDisc(Transform parent, Material material)
     {
-        var part = GameObject.CreatePrimitive(type);
-        part.name = partName;
-        part.layer = IgnoreRaycastLayer;
+        var disc = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+        disc.name = "Disc";
+        disc.layer = IgnoreRaycastLayer;
 
-        var partCollider = part.GetComponent<Collider>();
+        var discCollider = disc.GetComponent<Collider>();
 
-        if (partCollider != null)
+        if (discCollider != null)
         {
-            partCollider.enabled = false;
-            UnityEngine.Object.Destroy(partCollider);
+            discCollider.enabled = false;
+            UnityEngine.Object.Destroy(discCollider);
         }
 
-        var renderer = part.GetComponent<MeshRenderer>();
+        var renderer = disc.GetComponent<MeshRenderer>();
+        renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        renderer.receiveShadows = false;
 
         if (material != null)
             renderer.sharedMaterial = material;
 
-        part.transform.SetParent(parent, false);
+        disc.transform.SetParent(parent, false);
 
-        return part.transform;
+        return disc.transform;
     }
 
-    static Material CreateUnlitMaterial(Color color)
+    static Material CreateTranslucentMaterial(Color color)
     {
         var shader = Shader.Find("Universal Render Pipeline/Unlit");
-
-        if (shader == null)
-            shader = Shader.Find("Unlit/Color");
 
         if (shader == null)
             shader = Shader.Find("Sprites/Default");
@@ -531,13 +488,24 @@ sealed class TeleportPin
         if (shader == null)
             return null;
 
-        var material = new Material(shader) { name = "Teleport Pin" };
+        var material = new Material(shader) { name = "Teleport Destination Pin" };
 
         if (material.HasProperty("_BaseColor"))
             material.SetColor("_BaseColor", color);
 
         if (material.HasProperty("_Color"))
             material.SetColor("_Color", color);
+
+        if (material.HasProperty("_Surface"))
+        {
+            material.SetOverrideTag("RenderType", "Transparent");
+            material.SetFloat("_Surface", 1f);
+            material.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
+            material.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+            material.SetFloat("_ZWrite", 0f);
+            material.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            material.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
+        }
 
         return material;
     }
