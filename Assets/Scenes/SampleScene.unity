@@ -2693,6 +2693,46 @@ PrefabInstance:
       propertyPath: m_StaticEditorFlags
       value: 2147483647
       objectReference: {fileID: 0}
+    - target: {fileID: 2650901387440040906, guid: 935b0ca3910f018488e98baba98c781c, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -12.015413
+      objectReference: {fileID: 0}
+    - target: {fileID: 2650901387440040906, guid: 935b0ca3910f018488e98baba98c781c, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 5.085013
+      objectReference: {fileID: 0}
+    - target: {fileID: 2650901387440040906, guid: 935b0ca3910f018488e98baba98c781c, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 4.939155
+      objectReference: {fileID: 0}
+    - target: {fileID: 2650901387440040906, guid: 935b0ca3910f018488e98baba98c781c, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0.99999714
+      objectReference: {fileID: 0}
+    - target: {fileID: 2650901387440040906, guid: 935b0ca3910f018488e98baba98c781c, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0.00051950733
+      objectReference: {fileID: 0}
+    - target: {fileID: 2650901387440040906, guid: 935b0ca3910f018488e98baba98c781c, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: -0.00006456623
+      objectReference: {fileID: 0}
+    - target: {fileID: 2650901387440040906, guid: 935b0ca3910f018488e98baba98c781c, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0.0023340718
+      objectReference: {fileID: 0}
+    - target: {fileID: 2650901387440040906, guid: 935b0ca3910f018488e98baba98c781c, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0.06
+      objectReference: {fileID: 0}
+    - target: {fileID: 2650901387440040906, guid: 935b0ca3910f018488e98baba98c781c, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: -0.008
+      objectReference: {fileID: 0}
+    - target: {fileID: 2650901387440040906, guid: 935b0ca3910f018488e98baba98c781c, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: -0.267
+      objectReference: {fileID: 0}
     - target: {fileID: 2691469076629960357, guid: 935b0ca3910f018488e98baba98c781c, type: 3}
       propertyPath: m_StaticEditorFlags
       value: 2147483647
@@ -3572,6 +3612,38 @@ PrefabInstance:
     - target: {fileID: 7048859818581948025, guid: 935b0ca3910f018488e98baba98c781c, type: 3}
       propertyPath: m_StaticEditorFlags
       value: 2147483647
+      objectReference: {fileID: 0}
+    - target: {fileID: 7060979067817956641, guid: 935b0ca3910f018488e98baba98c781c, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 4.129369
+      objectReference: {fileID: 0}
+    - target: {fileID: 7060979067817956641, guid: 935b0ca3910f018488e98baba98c781c, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 4.8604193
+      objectReference: {fileID: 0}
+    - target: {fileID: 7060979067817956641, guid: 935b0ca3910f018488e98baba98c781c, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: -0.0655131
+      objectReference: {fileID: 0}
+    - target: {fileID: 7060979067817956641, guid: 935b0ca3910f018488e98baba98c781c, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0.065513104
+      objectReference: {fileID: 0}
+    - target: {fileID: 7060979067817956641, guid: 935b0ca3910f018488e98baba98c781c, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0.70406544
+      objectReference: {fileID: 0}
+    - target: {fileID: 7060979067817956641, guid: 935b0ca3910f018488e98baba98c781c, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0.7040654
+      objectReference: {fileID: 0}
+    - target: {fileID: 7060979067817956641, guid: 935b0ca3910f018488e98baba98c781c, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: -90
+      objectReference: {fileID: 0}
+    - target: {fileID: 7060979067817956641, guid: 935b0ca3910f018488e98baba98c781c, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: -169.368
       objectReference: {fileID: 0}
     - target: {fileID: 7096526308202724798, guid: 935b0ca3910f018488e98baba98c781c, type: 3}
       propertyPath: m_StaticEditorFlags
