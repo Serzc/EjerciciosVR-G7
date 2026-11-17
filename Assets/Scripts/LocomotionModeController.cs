@@ -63,6 +63,14 @@ public class LocomotionModeController : MonoBehaviour
              "El rayo también pasa a ser recto, porque un arco invisible no se puede apuntar.")]
     public bool hideTeleportArc = false;
 
+    [Tooltip("Marcador flotante sobre cada Teleport Pin, visible solo mientras se apunta el rayo.")]
+    public bool showPinMarkers = true;
+
+    public Color pinMarkerColor = new Color(1f, 0.78f, 0.45f, 0.85f);
+
+    [Tooltip("Ancho (m) y alto (m) del área de contacto de cada pin. Más grande = más fácil de apuntar.")]
+    public Vector2 pinHitArea = new Vector2(1.2f, 1.6f);
+
     [Tooltip("Muestra los Teleport Pins del piso solo en modo blink: con smooth walk quedan invisibles.")]
     public bool hideDestinationPadsWhenWalking = true;
 
@@ -96,6 +104,7 @@ public class LocomotionModeController : MonoBehaviour
     ScreenFader _fader;
     Camera _camera;
     TeleportPin _pin;
+    readonly List<Transform> _markers = new List<Transform>();
 
     void Awake()
     {
@@ -149,6 +158,7 @@ public class LocomotionModeController : MonoBehaviour
     {
         KeepRightTeleportOff();
         UpdateDestinationPin();
+        UpdatePinMarkers();
     }
 
     // --- API -----------------------------------------------------------------
@@ -289,6 +299,49 @@ public class LocomotionModeController : MonoBehaviour
         return null;
     }
 
+    // --- marcadores de pins ----------------------------------------------------
+
+    static Transform CreateMarker(Transform anchor, Material material)
+    {
+        // Rombo: un cubo girado 45° en X y Z, con la punta hacia abajo.
+        var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        go.name = "Pin Marker";
+        Destroy(go.GetComponent<Collider>());
+        go.layer = 2; // Ignore Raycast
+        var r = go.GetComponent<MeshRenderer>();
+        r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        r.receiveShadows = false;
+        if (material != null) r.sharedMaterial = material;
+        go.transform.SetParent(anchor, false);
+        go.SetActive(false);
+        return go.transform;
+    }
+
+    void UpdatePinMarkers()
+    {
+        if (_markers.Count == 0)
+            return;
+
+        bool aiming = !SmoothWalk && leftTeleportInteractor != null && leftTeleportInteractor.isActiveAndEnabled;
+        float scale = xrOrigin != null ? xrOrigin.transform.lossyScale.y : 1f;
+        float t = Time.time;
+
+        foreach (var m in _markers)
+        {
+            if (m == null) continue;
+            if (m.gameObject.activeSelf != aiming) m.gameObject.SetActive(aiming);
+            if (!aiming) continue;
+
+            // Flota a la altura del pecho del jugador (escalado), sube y baja, y gira.
+            var anchor = m.parent;
+            m.position = anchor.position + anchor.up * (scale * (1.1f + 0.06f * Mathf.Sin(t * 2.5f)));
+            m.rotation = Quaternion.AngleAxis(t * 90f, anchor.up) * Quaternion.Euler(45f, 0f, 45f);
+            m.localScale = Vector3.one;
+            var ls = m.lossyScale;
+            m.localScale = new Vector3(0.12f * scale / ls.x, 0.12f * scale / ls.y, 0.12f * scale / ls.z);
+        }
+    }
+
     // --- arco y destinos -----------------------------------------------------
 
     void HideTeleportArc()
@@ -312,9 +365,26 @@ public class LocomotionModeController : MonoBehaviour
     /// </summary>
     void MakePinsWalkThrough()
     {
+        Material markerMaterial = showPinMarkers ? TeleportPin.CreateTranslucentMaterial(pinMarkerColor) : null;
+
         foreach (var anchor in FindObjectsByType<TeleportationAnchor>(FindObjectsInactive.Include))
+        {
             foreach (var col in anchor.GetComponentsInChildren<Collider>(true))
+            {
                 col.isTrigger = true;
+                // Same collider object, resized: the interactable already registered it.
+                // A tall box also catches the ray when it passes just over the pin.
+                if (col is BoxCollider box)
+                {
+                    var s = box.transform.lossyScale;
+                    box.size = new Vector3(pinHitArea.x / Mathf.Max(s.x, 1e-4f), pinHitArea.y / Mathf.Max(s.y, 1e-4f), pinHitArea.x / Mathf.Max(s.z, 1e-4f));
+                    box.center = new Vector3(0f, box.size.y * 0.5f, 0f);
+                }
+            }
+
+            if (showPinMarkers)
+                _markers.Add(CreateMarker(anchor.transform, markerMaterial));
+        }
 
         if (leftTeleportInteractor != null)
             leftTeleportInteractor.raycastTriggerInteraction = QueryTriggerInteraction.Collide;
@@ -514,7 +584,7 @@ sealed class TeleportPin
         return disc.transform;
     }
 
-    static Material CreateTranslucentMaterial(Color color)
+    public static Material CreateTranslucentMaterial(Color color)
     {
         var shader = Shader.Find("Universal Render Pipeline/Unlit");
 
