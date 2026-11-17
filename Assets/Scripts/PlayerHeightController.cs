@@ -12,8 +12,8 @@ using UnityEngine.XR.Interaction.Toolkit.Locomotion.Movement;
 /// de la cabeza). Así una persona de 160 cm y otra de 185 cm que piden
 /// "120 cm" ven el mundo a la misma altura.
 ///
-/// La velocidad de caminata se multiplica por la misma escala, para que un
-/// jugador grande avance más rápido y uno pequeño más lento.
+/// XRI ya multiplica la velocidad de caminata por la escala del Origin. Por
+/// defecto se compensa para caminar igual de rápido con cualquier tamaño.
 ///
 /// SettingsMenu lo agrega solo si no existe.
 /// </summary>
@@ -41,8 +41,8 @@ public class PlayerHeightController : MonoBehaviour
 
     [Header("Velocidad")]
 
-    [Tooltip("Multiplicar la velocidad de caminata por la escala.")]
-    public bool scaleMoveSpeed = true;
+    [Tooltip("Marcado: grande = más rápido, pequeño = más lento (lo que hace XRI). Desmarcado: misma velocidad con cualquier tamaño.")]
+    public bool scaleMoveSpeed = false;
 
     [Header("Referencias (se buscan solas si se dejan vacías)")]
 
@@ -98,7 +98,7 @@ public class PlayerHeightController : MonoBehaviour
     void Start()
     {
         if (moveProvider != null)
-            _baseMoveSpeed = moveProvider.moveSpeed / Mathf.Max(0.0001f, scaleMoveSpeed ? Scale : 1f);
+            _baseMoveSpeed = moveProvider.moveSpeed * (scaleMoveSpeed ? 1f : Scale);
     }
 
     // --- API -----------------------------------------------------------------
@@ -139,7 +139,7 @@ public class PlayerHeightController : MonoBehaviour
         }
 
         if (moveProvider != null && _baseMoveSpeed >= 0f)
-            moveProvider.moveSpeed = _baseMoveSpeed * (scaleMoveSpeed ? Scale : 1f);
+            moveProvider.moveSpeed = _baseMoveSpeed * (scaleMoveSpeed ? 1f : 1f / Scale); // XRI ya aplica la escala
     }
 
     static Vector3 FloorPointUnder(Transform origin, Vector3 worldPoint)
