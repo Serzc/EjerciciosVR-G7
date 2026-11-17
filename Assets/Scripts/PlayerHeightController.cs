@@ -138,6 +138,15 @@ public class PlayerHeightController : MonoBehaviour
                 origin.position += before - FloorPointUnder(origin, cam.position);
         }
 
+        // PhysX recommends skin ~10% of the radius. The rig ships with 0.08 on a 0.1 radius;
+        // shrinking the rig makes that margin dominate and the capsule keeps depenetrating (sliding).
+        var cc = xrOrigin != null ? xrOrigin.Origin.GetComponent<CharacterController>() : null;
+        if (cc != null)
+        {
+            cc.skinWidth = Mathf.Max(0.001f, cc.radius * 0.1f * Scale);
+            cc.minMoveDistance = 0f;
+        }
+
         if (moveProvider != null && _baseMoveSpeed >= 0f)
             moveProvider.moveSpeed = _baseMoveSpeed * (scaleMoveSpeed ? 1f : 1f / Scale); // XRI ya aplica la escala
     }

@@ -61,7 +61,7 @@ public class LocomotionModeController : MonoBehaviour
 
     [Tooltip("Oculta el arco del rayo de teletransporte: solo se ve el punto del destino. " +
              "El rayo también pasa a ser recto, porque un arco invisible no se puede apuntar.")]
-    public bool hideTeleportArc = true;
+    public bool hideTeleportArc = false;
 
     [Tooltip("Muestra los Teleport Pins del piso solo en modo blink: con smooth walk quedan invisibles.")]
     public bool hideDestinationPadsWhenWalking = true;
@@ -123,6 +123,7 @@ public class LocomotionModeController : MonoBehaviour
             _pin = new TeleportPin(destinationPinColor, destinationPinMaterial);
 
         HideTeleportArc();
+        MakePinsWalkThrough();
 
         if (teleportationProvider != null)
         {
@@ -303,6 +304,20 @@ public class LocomotionModeController : MonoBehaviour
 
         if (lineVisual != null)
             lineVisual.enabled = false;
+    }
+
+    /// <summary>
+    /// Los Teleport Pins pasan a ser triggers: el jugador los atraviesa, y el
+    /// rayo de blink se configura para seguir chocando con triggers.
+    /// </summary>
+    void MakePinsWalkThrough()
+    {
+        foreach (var anchor in FindObjectsByType<TeleportationAnchor>(FindObjectsInactive.Include))
+            foreach (var col in anchor.GetComponentsInChildren<Collider>(true))
+                col.isTrigger = true;
+
+        if (leftTeleportInteractor != null)
+            leftTeleportInteractor.raycastTriggerInteraction = QueryTriggerInteraction.Collide;
     }
 
     /// <summary>

@@ -38,9 +38,9 @@ public class ControlsHint : MonoBehaviour
         var panel = new GameObject("Controls Hint", typeof(RectTransform));
         panel.transform.SetParent(transform, false);
         // Bajo la línea de la vista e inclinado hacia el jugador: se lee sin estorbar.
-        panel.transform.localPosition = new Vector3(0f, -0.32f, 1f);
+        panel.transform.localPosition = new Vector3(0f, -0.36f, 1.1f);
         panel.transform.localRotation = Quaternion.Euler(20f, 0f, 0f);
-        panel.transform.localScale = Vector3.one * 0.001f;
+        panel.transform.localScale = Vector3.one * 0.0014f;
 
         var canvas = panel.AddComponent<Canvas>();
         canvas.renderMode = RenderMode.WorldSpace;
@@ -64,12 +64,13 @@ public class ControlsHint : MonoBehaviour
         rt.anchorMin = Vector2.zero; rt.anchorMax = new Vector2(1f, 0.12f);
         rt.offsetMin = new Vector2(16f, 4f); rt.offsetMax = new Vector2(-16f, 0f);
         label.text = text;
-        label.fontSize = 18f;
+        label.fontSize = 24f;
         label.alignment = TextAlignmentOptions.Center;
         label.color = new Color(1f, 0.96f, 0.9f, 0.9f);
 
         _toggle = new InputAction("ControlsHintToggle", InputActionType.Button);
-        _toggle.AddBinding("<XRController>{RightHand}/primary2DAxisClick");
+        // Usage, not control name: OpenXR names it "thumbstickClicked", so the old path never matched.
+        _toggle.AddBinding("<XRController>{RightHand}/{Primary2DAxisClick}");
         _toggle.AddBinding("<Keyboard>/h");
         _toggle.performed += _ => Show(!_visible);
         _toggle.Enable();
