@@ -1,0 +1,57 @@
+<html><body style="margin:0;background:transparent">
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="600" viewBox="0 0 1200 600" font-family="Segoe UI, Arial" >
+<defs>
+ <linearGradient id="body" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a4038"/><stop offset="1" stop-color="#2a241f"/></linearGradient>
+ <style>
+  .lbl{fill:#fff4e6;font-size:26px;font-weight:600}
+  .sub{fill:#e8c9a0;font-size:21px}
+  .ln{stroke:#e8c9a0;stroke-width:2.5;fill:none}
+  .dot{fill:#e8c9a0}
+ </style>
+</defs>
+<!-- LEFT CONTROLLER -->
+<g id="L">
+ <rect x="292" y="120" width="96" height="40" rx="14" fill="#c98a4b"/>
+ <path d="M260 150 Q340 105 420 150 L425 420 Q340 500 255 420 Z" fill="url(#body)" stroke="#6b5a4c" stroke-width="3"/>
+ <rect x="408" y="250" width="30" height="140" rx="14" fill="#c98a4b" stroke="#6b5a4c" stroke-width="2"/>
+ <circle cx="310" cy="215" r="34" fill="#1b1714" stroke="#8a7766" stroke-width="3"/>
+ <circle cx="310" cy="215" r="20" fill="#3b332c"/>
+ <circle cx="372" cy="270" r="19" fill="#d8cbbb"/><text x="372" y="278" text-anchor="middle" font-size="20" font-weight="700" fill="#2a241f">X</text>
+ <circle cx="352" cy="320" r="19" fill="#d8cbbb"/><text x="352" y="328" text-anchor="middle" font-size="20" font-weight="700" fill="#2a241f">Y</text>
+</g>
+<!-- left labels -->
+<circle class="dot" cx="290" cy="215" r="5"/><path class="ln" d="M290 215 H200"/>
+<text class="lbl" x="190" y="205" text-anchor="end">Joystick</text><text class="sub" x="190" y="233" text-anchor="end">caminar / blink</text>
+<circle class="dot" cx="340" cy="132" r="5"/><path class="ln" d="M340 132 V70 H200"/>
+<text class="lbl" x="190" y="62" text-anchor="end">Gatillo</text><text class="sub" x="190" y="90" text-anchor="end">pulsar menús</text>
+<circle class="dot" cx="333" cy="320" r="5"/><path class="ln" d="M333 320 L230 430 H200"/>
+<text class="lbl" x="190" y="420" text-anchor="end">Y</text><text class="sub" x="190" y="448" text-anchor="end">ajustes</text>
+<circle class="dot" cx="353" cy="270" r="5"/><path class="ln" d="M353 270 L230 330 H200"/>
+<text class="lbl" x="190" y="320" text-anchor="end">X</text><text class="sub" x="190" y="348" text-anchor="end">menú de objetos</text>
+<circle class="dot" cx="430" cy="320" r="5"/><path class="ln" d="M430 320 L520 320"/>
+
+<!-- RIGHT CONTROLLER (mirrored) -->
+<g transform="translate(1200,0) scale(-1,1)">
+ <rect x="292" y="120" width="96" height="40" rx="14" fill="#c98a4b"/>
+ <path d="M260 150 Q340 105 420 150 L425 420 Q340 500 255 420 Z" fill="url(#body)" stroke="#6b5a4c" stroke-width="3"/>
+ <rect x="408" y="250" width="30" height="140" rx="14" fill="#c98a4b" stroke="#6b5a4c" stroke-width="2"/>
+ <circle cx="310" cy="215" r="34" fill="#1b1714" stroke="#8a7766" stroke-width="3"/>
+ <circle cx="310" cy="215" r="20" fill="#3b332c"/>
+ <circle cx="372" cy="270" r="19" fill="#d8cbbb"/>
+ <circle cx="352" cy="320" r="19" fill="#d8cbbb"/>
+</g>
+<text x="828" y="278" text-anchor="middle" font-size="20" font-weight="700" fill="#2a241f">A</text>
+<text x="848" y="328" text-anchor="middle" font-size="20" font-weight="700" fill="#2a241f">B</text>
+<!-- right labels -->
+<circle class="dot" cx="910" cy="215" r="5"/><path class="ln" d="M910 215 H1000"/>
+<text class="lbl" x="1010" y="205">Joystick</text><text class="sub" x="1010" y="233">girar · clic: ayuda</text>
+<circle class="dot" cx="860" cy="132" r="5"/><path class="ln" d="M860 132 V70 H1000"/>
+<text class="lbl" x="1010" y="62">Gatillo</text><text class="sub" x="1010" y="90">pulsar menús</text>
+<circle class="dot" cx="847" cy="270" r="5"/><path class="ln" d="M847 270 L970 330 H1000"/>
+<text class="lbl" x="1010" y="320">A</text><text class="sub" x="1010" y="348">saltar</text>
+<circle class="dot" cx="770" cy="320" r="5"/><path class="ln" d="M770 320 L680 320"/>
+<text class="lbl" x="600" y="310" text-anchor="middle">Grip</text><text class="sub" x="600" y="338" text-anchor="middle">agarrar</text><text class="sub" x="600" y="364" text-anchor="middle">puertas, luces</text>
+
+<text x="340" y="590" text-anchor="middle" class="sub" font-style="italic">Izquierdo</text>
+<text x="860" y="590" text-anchor="middle" class="sub" font-style="italic">Derecho</text>
+</svg></body></html>

@@ -12,12 +12,10 @@ using UnityEngine.UI;
 [DisallowMultipleComponent]
 public class ControlsHint : MonoBehaviour
 {
-    [TextArea(4, 12)]
-    public string text =
-        "<b>Joystick izq.</b> caminar / blink     <b>Joystick der.</b> girar\n" +
-        "<b>Grip</b> agarrar, abrir puertas, luces     <b>Gatillo</b> botones de menús\n" +
-        "<b>A</b> saltar     <b>X</b> menú de objetos     <b>Y</b> ajustes\n" +
-        "<size=80%>Clic joystick der. muestra u oculta esta ayuda</size>";
+    public string text = "Clic en el joystick derecho para mostrar u ocultar esta ayuda";
+
+    [Tooltip("Diagrama de los controles. Vacío = Resources/ControlsHint. Fuente editable: Assets/Editor/ControlsHint-source.html")]
+    public Texture2D diagram;
 
     [Tooltip("Segundos visible antes de desvanecerse.")]
     public float showSeconds = 15f;
@@ -40,24 +38,33 @@ public class ControlsHint : MonoBehaviour
         var panel = new GameObject("Controls Hint", typeof(RectTransform));
         panel.transform.SetParent(transform, false);
         // Bajo la línea de la vista e inclinado hacia el jugador: se lee sin estorbar.
-        panel.transform.localPosition = new Vector3(0f, -0.3f, 0.9f);
+        panel.transform.localPosition = new Vector3(0f, -0.32f, 1f);
         panel.transform.localRotation = Quaternion.Euler(20f, 0f, 0f);
         panel.transform.localScale = Vector3.one * 0.001f;
 
         var canvas = panel.AddComponent<Canvas>();
         canvas.renderMode = RenderMode.WorldSpace;
-        ((RectTransform)panel.transform).sizeDelta = new Vector2(620f, 150f);
+        ((RectTransform)panel.transform).sizeDelta = new Vector2(640f, 360f);
         _group = panel.AddComponent<CanvasGroup>();
         _group.interactable = _group.blocksRaycasts = false;
-        panel.AddComponent<Image>().color = new Color(0.08f, 0.06f, 0.04f, 0.5f);
+        panel.AddComponent<Image>().color = new Color(0.08f, 0.06f, 0.04f, 0.6f);
+
+        if (diagram == null) diagram = Resources.Load<Texture2D>("ControlsHint");
+        var image = new GameObject("Diagram", typeof(RectTransform)).AddComponent<RawImage>();
+        image.transform.SetParent(panel.transform, false);
+        image.texture = diagram;
+        image.enabled = diagram != null;
+        var ir = image.rectTransform;
+        ir.anchorMin = new Vector2(0f, 0.12f); ir.anchorMax = Vector2.one;
+        ir.offsetMin = new Vector2(10f, 0f); ir.offsetMax = new Vector2(-10f, -6f); // ~2:1, same as the image
 
         var label = new GameObject("Text", typeof(RectTransform)).AddComponent<TextMeshProUGUI>();
         label.transform.SetParent(panel.transform, false);
         var rt = label.rectTransform;
-        rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one;
-        rt.offsetMin = new Vector2(16f, 8f); rt.offsetMax = new Vector2(-16f, -8f);
+        rt.anchorMin = Vector2.zero; rt.anchorMax = new Vector2(1f, 0.12f);
+        rt.offsetMin = new Vector2(16f, 4f); rt.offsetMax = new Vector2(-16f, 0f);
         label.text = text;
-        label.fontSize = 22f;
+        label.fontSize = 18f;
         label.alignment = TextAlignmentOptions.Center;
         label.color = new Color(1f, 0.96f, 0.9f, 0.9f);
 
