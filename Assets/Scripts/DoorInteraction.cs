@@ -33,7 +33,11 @@ public class DoorInteraction : XRSimpleInteractable
     }
 
     public void Toggle() => SetOpen(!IsOpen);
-    public void SetOpen(bool open) => IsOpen = open;
+    public void SetOpen(bool open)
+    {
+        if (open != IsOpen) GameAudio.PlayDoor(transform.position, open);
+        IsOpen = open;
+    }
 
     void FixedUpdate()
     {

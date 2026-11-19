@@ -1,0 +1,6 @@
+All sounds CC0 (public domain), from OpenGameArt.org:
+- Ambient/ambient_day_birds.ogg   - "Ambient Bird Sounds" (isaiah658)  https://opengameart.org/content/ambient-bird-sounds
+- Ambient/ambient_night_crickets  - "Crickets Ambient Noise - loopable" https://opengameart.org/content/crickets-ambient-noise-loopable
+- Doors/door_open_01.ogg          - "100 CC0 metal and wood SFX"      https://opengameart.org/content/100-cc0-metal-and-wood-sfx
+- Doors/door_close_*.ogg          - "4 Door Closes" (starninjas)      https://opengameart.org/content/4-door-closes
+- Steps/step_*.ogg                - "Footsteps"                       https://opengameart.org/content/footsteps-0
